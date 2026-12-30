@@ -112,14 +112,14 @@ footer{text-align:center;padding:2rem 1rem 6rem;color:#e9dcc0}
   <label>Your Name<input id="fName" autocomplete="name" placeholder="Full name"></label>
   <label>Mobile Number<input id="fPhone" type="tel" autocomplete="tel" placeholder="10-digit mobile"></label>
   <div id="locWrap" class="locwrap">
-    <div class="lochead">📍 Apni Exact Location Pin Karo</div>
-    <p class="locsub">Map ko ghumao aur beech wale pin ko apne ghar ke bilkul upar set karo — delivery wala seedha aapke ghar ke saamne pahunchega.</p>
+    <div class="lochead">📍 Set Your Exact Location Pin</div>
+    <p class="locsub">Move the map and set the centre pin right over your house — the delivery rider will reach straight in front of your home.</p>
     <button type="button" id="locBtn" onclick="useMyLocation()">◎ Use My Current Location</button>
     <div class="locsearch"><input id="locSearch" type="search" placeholder="Area / landmark search — e.g. Tarnaka, Paradise" autocomplete="off"><button type="button" id="locSearchBtn" onclick="searchArea()">Search</button></div>
     <div id="locResults"></div>
     <div class="mapbox"><div id="locMap"></div><div class="centerpin">📍</div><div class="pindot"></div></div>
     <div id="locStatus" class="locstatus">⚠️ Pin abhi set nahi hai. “Use My Current Location” dabao, area search karo, ya map ghuma kar pin apne ghar par set karo.</div>
-    <p class="locprivacy">🔒 Location sirf delivery ke liye aapke order ke saath bheji jayegi.</p>
+    <p class="locprivacy">🔒 Your location is sent only with your order, for delivery.</p>
   </div>
   <label id="addrWrap">House / Flat / Floor / Landmark<textarea id="fAddr" rows="3" placeholder="House / flat no., floor, building, paas ka landmark"></textarea></label>
   <label>Note (optional)<input id="fNote" placeholder="Less spicy, extra chutney..."></label>
@@ -466,6 +466,23 @@ orderWhatsApp = async function(){
     msg+='\nDistance: '+b.km.toFixed(1)+' km · Delivery charge: ₹'+b.delivery;
   }
   if(note) msg+='\nNote: '+note;
+
+  /* Send order to restaurant system + show live status (English) */
+  try{
+    const oid='SOP-'+Date.now();
+    const itemsArr=[]; cart.forEach((q,idx)=>{itemsArr.push(MENU[idx].name+' x '+q+' = Rs '+(q*MENU[idx].price))});
+    const payload={order_id:oid, type:mode, items:itemsArr.join(' | '),
+      subtotal:b.sub, tax:b.tax, delivery_charge:(mode==='Delivery'?b.delivery:0), grand_total:b.grand,
+      customer_name:name, customer_mobile:phone, house_flat_landmark:addr,
+      detected_address:(mode==='Delivery'?pinAddr:''), pin_lat:(mode==='Delivery'?pinLatLng.lat.toFixed(6):''),
+      pin_lng:(mode==='Delivery'?pinLatLng.lng.toFixed(6):''),
+      distance_km:(mode==='Delivery'?b.km.toFixed(1):''), note:note,
+      maps_pin:(mode==='Delivery'?'https://www.google.com/maps?q='+pinLatLng.lat.toFixed(6)+','+pinLatLng.lng.toFixed(6):'')};
+    fetch('https://sop-order-relay.sudhanshubeherah14.workers.dev/order',{method:'POST',keepalive:true,
+      headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}).catch(function(){});
+    if(window.sopSaveProfile) sopSaveProfile(name,phone,addr);
+    if(window.sopShowStatus) sopShowStatus(oid);
+  }catch(e){}
   window.open('https://wa.me/919885500013?text='+encodeURIComponent(msg),'_blank');
 };
 document.addEventListener('DOMContentLoaded',()=>{
@@ -507,5 +524,167 @@ document.addEventListener('DOMContentLoaded',()=>{
   });
 });
 </script>
+
+<style id="sop-account-style">
+#sopBar{position:sticky;top:0;z-index:50;background:#160408;color:#fff8e7;display:flex;justify-content:space-between;align-items:center;padding:.55rem 1rem;font-size:.95rem;border-bottom:2px solid #d4a017}
+#sopBar button{background:#d4a017;color:#160408;border:0;border-radius:999px;padding:.45rem 1rem;font-weight:700;cursor:pointer}
+.sopModal{border:2px solid #d4a017;border-radius:18px;padding:0;max-width:430px;width:92vw;background:#fff8e7;color:#241a12}
+.sopModal .sheet{padding:1.2rem}
+.sopModal label{display:block;margin:.7rem 0;font-weight:600}
+.sopModal input{width:100%;padding:.65rem;border:1.5px solid #c9b48a;border-radius:10px;margin-top:.3rem;font:inherit;box-sizing:border-box}
+.sopBtn{width:100%;padding:.8rem;border:0;border-radius:12px;background:#14532d;color:#fff;font-weight:700;font-size:1rem;cursor:pointer;margin-top:.6rem}
+.sopBtn.alt{background:#7a1020}
+.sopErr{color:#b00020;min-height:1.2em;font-size:.92rem}
+.sopSteps{list-style:none;padding:0;margin:1rem 0}
+.sopSteps li{padding:.55rem .7rem;border-radius:10px;margin:.35rem 0;background:#f3e7c8;opacity:.55}
+.sopSteps li.done{opacity:1;background:#d9ecd9;font-weight:700}
+.sopSteps li.now{opacity:1;background:#ffe9a8;font-weight:800;border:2px solid #d4a017}
+.sopOrder{border:1.5px solid #c9b48a;border-radius:12px;padding:.7rem;margin:.5rem 0;background:#fff}
+</style>
+<div id="sopBar"><span id="sopHello">Welcome to Streets of Punjab</span><button id="sopLoginBtn" onclick="sopOpenAccount()">Login / Sign Up</button></div>
+<dialog id="sopAccount" class="sopModal"><div class="sheet">
+<button class="close" onclick="document.getElementById('sopAccount').close()">✕</button>
+<div id="sopAuthView">
+<h2>Login / Create Account</h2>
+<p>Use your mobile number and a 4-digit PIN of your choice. Next time, your name, address and location pin will be filled automatically.</p>
+<label>Your Name (new customers)<input id="sopName" placeholder="Full name"></label>
+<label>Mobile Number<input id="sopMobile" type="tel" placeholder="10-digit mobile"></label>
+<label>4-Digit PIN<input id="sopPin" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></label>
+<div class="sopErr" id="sopAuthErr"></div>
+<button class="sopBtn" onclick="sopAuth('login')">Login</button>
+<button class="sopBtn alt" onclick="sopAuth('register')">Create Account</button>
+<p class="small">Forgot your PIN? Please call the restaurant: 98855 00013</p>
+</div>
+<div id="sopProfileView" style="display:none">
+<h2 id="sopProfileTitle">My Account</h2>
+<div id="sopOrders"></div>
+<button class="sopBtn alt" onclick="sopLogout()">Logout</button>
+</div>
+</div></dialog>
+<dialog id="sopStatus" class="sopModal"><div class="sheet">
+<button class="close" onclick="document.getElementById('sopStatus').close()">✕</button>
+<h2>Your Order Status</h2>
+<div id="sopStatusBody">Sending your order to the restaurant…</div>
+<p class="small">Please keep this screen open. It updates automatically. You can also confirm on WhatsApp — your order message is ready there.</p>
+</div></dialog>
+<script id="sop-account">
+const SOP_API='https://sop-order-relay.sudhanshubeherah14.workers.dev';
+let sopUser=null; try{sopUser=JSON.parse(localStorage.getItem('sopUser')||'null')}catch(e){}
+let sopStatusTimer=null, sopLastStatus='';
+function sopEsc(x){return String(x||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function sopApplyUser(){
+  const hello=document.getElementById('sopHello'), btn=document.getElementById('sopLoginBtn');
+  if(sopUser){ hello.textContent='Welcome, '+(sopUser.name||'Guest'); btn.textContent='My Orders'; }
+  else { hello.textContent='Welcome to Streets of Punjab'; btn.textContent='Login / Sign Up'; }
+  if(sopUser){
+    const n=document.getElementById('fName'), p=document.getElementById('fPhone'), a=document.getElementById('fAddr');
+    if(n&&sopUser.name)n.value=sopUser.name;
+    if(p&&sopUser.mobile)p.value=sopUser.mobile;
+    if(a&&sopUser.address)a.value=sopUser.address;
+    if(sopUser.pin_lat&&sopUser.pin_lng&&typeof confirmPin==='function'){
+      pinAddr=sopUser.detected_address||'';
+      confirmPin({lat:parseFloat(sopUser.pin_lat),lng:parseFloat(sopUser.pin_lng)});
+    }
+  }
+}
+function sopOpenAccount(){
+  document.getElementById('sopAuthView').style.display=sopUser?'none':'block';
+  document.getElementById('sopProfileView').style.display=sopUser?'block':'none';
+  if(sopUser) sopLoadOrders();
+  document.getElementById('sopAccount').showModal();
+}
+async function sopAuth(action){
+  const err=document.getElementById('sopAuthErr'); err.textContent='';
+  const mobile=document.getElementById('sopMobile').value.trim();
+  const pin=document.getElementById('sopPin').value.trim();
+  const name=document.getElementById('sopName').value.trim();
+  try{
+    const r=await fetch(SOP_API+'/auth',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:action,mobile:mobile,pin:pin,name:name})});
+    const j=await r.json();
+    if(!j.ok){ err.textContent=j.error||'Something went wrong. Please try again.'; return; }
+    sopUser=Object.assign({},j.user,{pin:pin});
+    localStorage.setItem('sopUser',JSON.stringify(sopUser));
+    sopApplyUser(); sopOpenAccount();
+    if(j.orders) sopRenderOrders(j.orders);
+  }catch(e){ err.textContent='Network error. Please check your internet and try again.'; }
+}
+async function sopLoadOrders(){
+  if(!sopUser) return;
+  try{
+    const r=await fetch(SOP_API+'/auth',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'login',mobile:sopUser.mobile,pin:sopUser.pin})});
+    const j=await r.json();
+    if(j.ok){ sopUser=Object.assign({},j.user,{pin:sopUser.pin}); localStorage.setItem('sopUser',JSON.stringify(sopUser)); sopApplyUser(); sopRenderOrders(j.orders||[]); }
+  }catch(e){}
+}
+function sopRenderOrders(orders){
+  const box=document.getElementById('sopOrders');
+  document.getElementById('sopProfileTitle').textContent='My Orders — '+(sopUser.name||'');
+  if(!orders.length){ box.innerHTML='<p>No orders yet. Your orders will appear here.</p>'; return; }
+  box.innerHTML=orders.map(function(o){
+    const d=new Date(o.received_at).toLocaleString('en-IN');
+    return '<div class="sopOrder"><b>'+sopEsc(o.order_id)+'</b> · '+sopEsc(o.status)+'<br>'+sopEsc(o.items)+'<br><b>₹'+sopEsc(o.grand_total)+'</b> · '+d+
+      '<br><button class="sopBtn" onclick="sopShowStatus(\''+sopEsc(o.order_id)+'\')">Track Order</button></div>';
+  }).join('');
+}
+function sopLogout(){ sopUser=null; localStorage.removeItem('sopUser'); sopApplyUser(); document.getElementById('sopAccount').close(); }
+window.sopSaveProfile=function(name,phone,addr){
+  try{
+    const prof={name:name,mobile:phone,address:addr,
+      pin_lat:(typeof pinLatLng!=='undefined'&&pinSet)?pinLatLng.lat.toFixed(6):'',
+      pin_lng:(typeof pinLatLng!=='undefined'&&pinSet)?pinLatLng.lng.toFixed(6):'',
+      detected_address:(typeof pinAddr!=='undefined')?pinAddr:''};
+    if(sopUser&&sopUser.pin){
+      sopUser=Object.assign({},sopUser,prof); localStorage.setItem('sopUser',JSON.stringify(sopUser)); sopApplyUser();
+      fetch(SOP_API+'/auth',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(Object.assign({action:'save',mobile:sopUser.mobile,pin:sopUser.pin},prof))}).catch(function(){});
+    } else {
+      localStorage.setItem('sopGuest',JSON.stringify(prof));
+    }
+  }catch(e){}
+};
+const SOP_STEPS=[['pending','⏳ Order sent — waiting for restaurant to accept'],['accepted','✅ Order accepted — kitchen is preparing your food'],['preparing','👨‍🍳 Your food is being prepared'],['rider_booked','🛵 Rider booked'],['out_for_delivery','🛵 Rider is on the way to you'],['delivered','🎉 Delivered. Enjoy your meal!']];
+window.sopShowStatus=function(orderId){
+  const dlg=document.getElementById('sopStatus');
+  try{ if(!dlg.open) dlg.showModal(); }catch(e){}
+  sopLastStatus='';
+  const poll=async function(){
+    try{
+      const r=await fetch(SOP_API+'/status?id='+encodeURIComponent(orderId));
+      const j=await r.json();
+      const box=document.getElementById('sopStatusBody');
+      if(!j.ok){ box.innerHTML='Order sent. Waiting for restaurant confirmation…'; return; }
+      if(j.status!==sopLastStatus){
+        sopLastStatus=j.status;
+        try{ const ctx=new (window.AudioContext||window.webkitAudioContext)(); const o=ctx.createOscillator(),g=ctx.createGain();
+          o.connect(g); g.connect(ctx.destination); o.frequency.value=880; g.gain.value=0.08; o.start(); o.stop(ctx.currentTime+0.25); }catch(e){}
+        if(navigator.vibrate) navigator.vibrate(200);
+      }
+      if(j.status==='rejected'||j.status==='cancelled'){
+        box.innerHTML='<h3>❌ Sorry, the restaurant could not accept this order.</h3><p>Please call us: <a href="tel:+919885500013">98855 00013</a></p>';
+        clearInterval(sopStatusTimer); return;
+      }
+      const cur=SOP_STEPS.findIndex(function(s){return s[0]===j.status});
+      let h='<p><b>Order '+sopEsc(j.order_id)+'</b><br>'+sopEsc(j.items)+'<br><b>Total: ₹'+sopEsc(j.grand_total)+'</b></p><ul class="sopSteps">';
+      SOP_STEPS.forEach(function(s,i){ h+='<li class="'+(i<cur?'done':(i===cur?'now':''))+'">'+s[1]+'</li>'; });
+      h+='</ul>';
+      if(j.rider) h+='<p>Rider: '+sopEsc(j.rider)+'</p>';
+      box.innerHTML=h;
+      if(j.status==='delivered') clearInterval(sopStatusTimer);
+    }catch(e){}
+  };
+  poll(); clearInterval(sopStatusTimer); sopStatusTimer=setInterval(poll,5000);
+};
+document.addEventListener('DOMContentLoaded',function(){
+  if(!sopUser){ try{ const g=JSON.parse(localStorage.getItem('sopGuest')||'null');
+    if(g){ const n=document.getElementById('fName'),p=document.getElementById('fPhone'),a=document.getElementById('fAddr');
+      if(n)n.value=g.name||''; if(p)p.value=g.mobile||''; if(a)a.value=g.address||'';
+      if(g.pin_lat&&g.pin_lng&&typeof confirmPin==='function'){ pinAddr=g.detected_address||''; confirmPin({lat:parseFloat(g.pin_lat),lng:parseFloat(g.pin_lng)}); } }
+  }catch(e){} }
+  sopApplyUser();
+});
+</script>
+
 </body>
 </html>
