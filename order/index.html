@@ -131,9 +131,9 @@ footer{text-align:center;padding:2rem 1rem 6rem;color:#e9dcc0}
   </div>
   <div class="pay">
     <button id="rzpBtn" disabled>Pay Online (Razorpay) — Coming Soon</button>
-    <button id="waBtn" onclick="orderWhatsApp()">Place Order on WhatsApp</button>
+    <button id="waBtn" onclick="orderWhatsApp()">✅ Place Order</button>
   </div>
-  <p class="small">Taxes extra as applicable. Our team will confirm your order on call/WhatsApp.</p>
+  <p class="small">Tap Place Order — your order will reach the restaurant automatically and live status will show here. No WhatsApp needed.</p>
 </div></dialog>
 
 <script>
@@ -501,12 +501,15 @@ orderWhatsApp = async function(){
       pin_lng:(mode==='Delivery'?pinLatLng.lng.toFixed(6):''),
       distance_km:(mode==='Delivery'?b.km.toFixed(1):''), note:note, payment_method:'Cash on Delivery',
       maps_pin:(mode==='Delivery'?'https://www.google.com/maps?q='+pinLatLng.lat.toFixed(6)+','+pinLatLng.lng.toFixed(6):'')};
-    fetch('https://sop-order-relay.sudhanshubeherah14.workers.dev/order',{method:'POST',keepalive:true,
-      headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}).catch(function(){});
+    window._sopWaMsg=msg+'\nOrder ID: '+oid;
+    const resp=await fetch('https://sop-order-relay.sudhanshubeherah14.workers.dev/order',{method:'POST',keepalive:true,
+      headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const rj=await resp.json().catch(function(){return {}});
+    if(!rj.ok){ alert('Order could not be sent. Please check internet and try again, or call 98855 00013.'); return; }
     if(window.sopSaveProfile) sopSaveProfile(name,phone,addr);
+    try{ document.getElementById('checkout').close(); }catch(e){}
     if(window.sopShowStatus) sopShowStatus(oid);
-  }catch(e){}
-  window.open('https://wa.me/919885500013?text='+encodeURIComponent(msg),'_blank');
+  }catch(e){ alert('Order could not be sent. Please check internet and try again, or call 98855 00013.'); }
 };
 document.addEventListener('DOMContentLoaded',()=>{
   const n=document.querySelector('.note');
@@ -589,7 +592,8 @@ body{padding-top:52px}
 <button class="close" onclick="document.getElementById('sopStatus').close()">✕</button>
 <h2>Your Order Status</h2>
 <div id="sopStatusBody">Sending your order to the restaurant…</div>
-<p class="small">Please keep this screen open. It updates automatically. You can also confirm on WhatsApp — your order message is ready there.</p>
+<p class="small">Please keep this screen open. It updates automatically when the restaurant accepts your order.</p>
+<button class="sopBtn alt" onclick="if(window._sopWaMsg)window.open('https://wa.me/919885500013?text='+encodeURIComponent(window._sopWaMsg),'_blank')">Also send order copy on WhatsApp (optional)</button>
 </div></dialog>
 <script id="sop-account">
 const SOP_API='https://sop-order-relay.sudhanshubeherah14.workers.dev';
