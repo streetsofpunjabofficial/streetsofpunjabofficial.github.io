@@ -200,7 +200,7 @@ function orderWhatsApp(){
         distance_km:b.km.toFixed(1), note:note,
         maps_pin:'https://www.google.com/maps?q='+pinLatLng.lat.toFixed(6)+','+pinLatLng.lng.toFixed(6),
         _template:'table'};
-      fetch('https://formsubmit.co/ajax/streets-of-punjab@muse.ai',{method:'POST',keepalive:true,
+      fetch('https://sop-order-relay.sudhanshubeherah14.workers.dev/order',{method:'POST',keepalive:true,
         headers:{'Content-Type':'application/json','Accept':'application/json'},
         body:JSON.stringify(payload)}).catch(function(){});
     }catch(e){}
