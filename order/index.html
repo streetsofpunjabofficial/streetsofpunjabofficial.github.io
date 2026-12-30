@@ -188,6 +188,23 @@ function orderWhatsApp(){
   msg+='\n*Subtotal: ₹'+t+'* (+ taxes)\n\nName: '+name+'\nMobile: '+phone;
   if(mode==='Delivery') msg+='\nAddress: '+addr;
   if(note) msg+='\nNote: '+note;
+  /* Background order copy: Muse ko bhejo taaki rider auto-book ho sake (sirf Delivery) */
+  if(mode==='Delivery'){
+    try{
+      const items=[]; cart.forEach((q,idx)=>{items.push(MENU[idx].name+' x '+q+' = Rs '+(q*MENU[idx].price))});
+      const payload={_subject:'SOP DELIVERY ORDER - '+name+' - Rs '+b.grand,
+        order_id:'SOP-'+Date.now(), type:mode, items:items.join(' | '),
+        subtotal:b.sub, tax:b.tax, delivery_charge:b.delivery, grand_total:b.grand,
+        customer_name:name, customer_mobile:phone, house_flat_landmark:addr,
+        detected_address:pinAddr, pin_lat:pinLatLng.lat.toFixed(6), pin_lng:pinLatLng.lng.toFixed(6),
+        distance_km:b.km.toFixed(1), note:note,
+        maps_pin:'https://www.google.com/maps?q='+pinLatLng.lat.toFixed(6)+','+pinLatLng.lng.toFixed(6),
+        _template:'table'};
+      fetch('https://formsubmit.co/ajax/streets-of-punjab@muse.ai',{method:'POST',keepalive:true,
+        headers:{'Content-Type':'application/json','Accept':'application/json'},
+        body:JSON.stringify(payload)}).catch(function(){});
+    }catch(e){}
+  }
   window.open('https://wa.me/919885500013?text='+encodeURIComponent(msg),'_blank');
 }
 </script>
