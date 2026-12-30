@@ -205,5 +205,65 @@ document.addEventListener('DOMContentLoaded',()=>{
   });
 });
 </script>
+
+<script id="billing-rules">
+/* Owner rules: 5% tax; delivery FREE on subtotal >= Rs 500; below that Rs 8 per km */
+function bill(){
+  const {t} = totals();
+  const tax = Math.round(t*0.05);
+  let km = 0, delivery = 0;
+  if(mode==='Delivery' && t < 500){
+    km = parseFloat((document.getElementById('fKm')||{}).value) || 0;
+    delivery = Math.round(km*8);
+  }
+  return {sub:t, tax, km, delivery, grand:t+tax+delivery, freeDelivery:(mode==='Delivery' && t>=500)};
+}
+function renderBill(){
+  const b = bill(); let h='';
+  cart.forEach((q,idx)=>{h+='<div class="line"><span>'+MENU[idx].name+' × '+q+'</span><span>₹'+(q*MENU[idx].price)+'</span></div>'});
+  h+='<div class="line"><span>Subtotal</span><span>₹'+b.sub+'</span></div>';
+  h+='<div class="line"><span>Tax (5% GST)</span><span>₹'+b.tax+'</span></div>';
+  if(mode==='Delivery'){
+    h+='<div class="line"><span>Delivery '+(b.freeDelivery?'(Free — order ₹500+)':'(₹8/km'+(b.km?' × '+b.km+' km':'')+')')+'</span><span>'+(b.freeDelivery?'FREE':'₹'+b.delivery)+'</span></div>';
+  }
+  h+='<div class="line total"><span>Grand Total ('+mode+')</span><span>₹'+b.grand+'</span></div>';
+  document.getElementById('coLines').innerHTML=h;
+  const kmWrap=document.getElementById('kmWrap');
+  if(kmWrap) kmWrap.style.display=(mode==='Delivery' && b.sub<500)?'block':'none';
+}
+const _openCheckout = openCheckout;
+openCheckout = function(){
+  _openCheckout();
+  if(!document.getElementById('kmWrap')){
+    const l=document.createElement('label'); l.id='kmWrap';
+    l.innerHTML='Distance from restaurant (km) — delivery ₹8/km, free on ₹500+<input id="fKm" type="number" min="0" step="0.5" placeholder="e.g. 3">';
+    document.getElementById('addrWrap').after(l);
+    document.getElementById('fKm').addEventListener('input',renderBill);
+  }
+  renderBill();
+};
+orderWhatsApp = function(){
+  const name=document.getElementById('fName').value.trim();
+  const phone=document.getElementById('fPhone').value.trim();
+  const addr=document.getElementById('fAddr').value.trim();
+  const note=document.getElementById('fNote').value.trim();
+  if(!name||phone.replace(/\D/g,'').length<10){alert('Please enter your name and 10-digit mobile number.');return}
+  if(mode==='Delivery'&&!addr){alert('Please enter your delivery address.');return}
+  const b=bill();
+  if(mode==='Delivery' && b.sub<500 && !b.km){alert('Please enter distance in km for delivery charge (₹8/km). Free delivery on orders ₹500+.');return}
+  let msg='*New Order — Streets of Punjab*\nType: '+mode+'\n\n';
+  cart.forEach((q,idx)=>{msg+='• '+MENU[idx].name+' × '+q+' — ₹'+(q*MENU[idx].price)+'\n'});
+  msg+='\nSubtotal: ₹'+b.sub+'\nTax (5% GST): ₹'+b.tax;
+  if(mode==='Delivery') msg+='\nDelivery: '+(b.freeDelivery?'FREE (order ₹500+)':'₹'+b.delivery+' ('+b.km+' km × ₹8)');
+  msg+='\n*Grand Total: ₹'+b.grand+'*\n\nName: '+name+'\nMobile: '+phone;
+  if(mode==='Delivery') msg+='\nAddress: '+addr;
+  if(note) msg+='\nNote: '+note;
+  window.open('https://wa.me/919885500013?text='+encodeURIComponent(msg),'_blank');
+};
+document.addEventListener('DOMContentLoaded',()=>{
+  const n=document.querySelector('.note');
+  if(n) n.textContent='5% GST applicable · Delivery FREE on orders ₹500+ · Below ₹500 delivery ₹8/km · Order takes minimum 15 to 20 minutes · Soft drinks & water bottle as per MRP';
+});
+</script>
 </body>
 </html>
