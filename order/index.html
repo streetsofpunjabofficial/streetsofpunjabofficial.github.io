@@ -123,6 +123,11 @@ footer{text-align:center;padding:2rem 1rem 6rem;color:#e9dcc0}
   </div>
   <label id="addrWrap">House / Flat / Floor / Landmark<textarea id="fAddr" rows="3" placeholder="House / flat no., floor, building, paas ka landmark"></textarea></label>
   <label>Note (optional)<input id="fNote" placeholder="Less spicy, extra chutney..."></label>
+  <div style="border:2px solid #d4a017;border-radius:12px;padding:.8rem;margin:.6rem 0;background:rgba(212,160,23,.08)">
+    <b>Payment Method</b><br>
+    <label style="display:block;margin-top:.5rem"><input type="radio" name="payMethod" value="Cash on Delivery" checked> 💵 <b>Cash on Delivery</b> — pay cash when your order arrives</label>
+    <label style="display:block;margin-top:.4rem;opacity:.55"><input type="radio" name="payMethod" value="Online" disabled> Pay Online (Razorpay) — Coming Soon</label>
+  </div>
   <div class="pay">
     <button id="rzpBtn" disabled>Pay Online (Razorpay) — Coming Soon</button>
     <button id="waBtn" onclick="orderWhatsApp()">Place Order on WhatsApp</button>
@@ -454,7 +459,7 @@ orderWhatsApp = async function(){
   cart.forEach((q,idx)=>{msg+='• '+MENU[idx].name+' × '+q+' — ₹'+(q*MENU[idx].price)+'\n'});
   msg+='\nSubtotal: ₹'+b.sub+'\nTax (5% GST): ₹'+b.tax;
   if(mode==='Delivery') msg+='\nDelivery: ₹'+b.delivery+' ('+b.km.toFixed(1)+' km, slab charge — rider book karna hai)';
-  msg+='\n*Grand Total: ₹'+b.grand+'*\n\nName: '+name+'\nMobile: '+phone;
+  msg+='\n*Grand Total: ₹'+b.grand+'*\nPayment: Cash on Delivery (collect ₹'+b.grand+' cash)\n\nName: '+name+'\nMobile: '+phone;
   if(mode==='Delivery'){
     const la=pinLatLng.lat.toFixed(6), lo=pinLatLng.lng.toFixed(6);
     msg+='\n\n*📍 Delivery Location (Exact Pin)*';
@@ -476,7 +481,7 @@ orderWhatsApp = async function(){
       customer_name:name, customer_mobile:phone, house_flat_landmark:addr,
       detected_address:(mode==='Delivery'?pinAddr:''), pin_lat:(mode==='Delivery'?pinLatLng.lat.toFixed(6):''),
       pin_lng:(mode==='Delivery'?pinLatLng.lng.toFixed(6):''),
-      distance_km:(mode==='Delivery'?b.km.toFixed(1):''), note:note,
+      distance_km:(mode==='Delivery'?b.km.toFixed(1):''), note:note, payment_method:'Cash on Delivery',
       maps_pin:(mode==='Delivery'?'https://www.google.com/maps?q='+pinLatLng.lat.toFixed(6)+','+pinLatLng.lng.toFixed(6):'')};
     fetch('https://sop-order-relay.sudhanshubeherah14.workers.dev/order',{method:'POST',keepalive:true,
       headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}).catch(function(){});
