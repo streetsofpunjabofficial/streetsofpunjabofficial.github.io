@@ -7,6 +7,7 @@
 <meta name="description" content="Order online from Streets of Punjab, pure veg Punjabi restaurant on PG Road, Secunderabad. Delivery and pickup available. Paneer tikka, tandoori chaap, parathas, chole bhature and more.">
 <link rel="canonical" href="https://streetsofpunjabofficial.github.io/order/">
 <link rel="icon" href="../assets/logo-mark.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--emerald:#0e2a1c;--emerald2:#14532d;--maroon:#5c1220;--gold:#e8a317;--gold2:#f2c14e;--cream:#fff8ec;--ink:#241a12}
@@ -63,6 +64,24 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 .close{background:none;border:0;font-size:1.4rem;float:right;cursor:pointer}
 .small{font-size:.85rem;color:#6b5a40;margin-top:.6rem}
 footer{text-align:center;padding:2rem 1rem 6rem;color:#e9dcc0}
+.locwrap{margin-top:1rem;border:1.5px solid var(--gold);border-radius:16px;padding:.95rem;background:linear-gradient(180deg,#fffdf6,#fff3da);box-shadow:0 6px 18px rgba(92,18,32,.12)}
+.lochead{font-family:Fraunces,serif;font-size:1.18rem;color:var(--maroon);font-weight:700}
+.locsub{font-size:.9rem;color:#6b5a40;margin:.3rem 0 .7rem;line-height:1.4}
+#locBtn{width:100%;font:inherit;font-weight:800;padding:.8rem;border:0;border-radius:999px;cursor:pointer;background:linear-gradient(135deg,var(--emerald2),var(--emerald));color:#fff;box-shadow:0 4px 14px rgba(14,42,28,.35)}
+#locBtn:disabled{opacity:.6;cursor:wait}
+.locsearch{display:flex;gap:.5rem;margin-top:.6rem}
+.locsearch input{flex:1;min-width:0;margin-top:0!important}
+.locsearch button{font:inherit;font-weight:800;padding:.7rem 1.1rem;border:0;border-radius:10px;cursor:pointer;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#2a1a05;white-space:nowrap}
+#locResults{display:grid;gap:.4rem;margin-top:.5rem}
+#locResults button{font:inherit;font-size:.88rem;text-align:left;padding:.6rem .75rem;border:1px solid #d8c9a8;border-radius:10px;background:#fff;cursor:pointer;color:var(--ink)}
+.mapbox{position:relative;margin-top:.7rem;border-radius:14px;overflow:hidden;border:2px solid var(--gold)}
+#locMap{height:285px;width:100%;z-index:0;background:#e8e0c8}
+.centerpin{position:absolute;left:50%;top:50%;transform:translate(-50%,-96%);font-size:44px;line-height:1;z-index:600;pointer-events:none;filter:drop-shadow(0 4px 5px rgba(0,0,0,.45))}
+.pindot{position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;background:var(--maroon);border:2px solid #fff;transform:translate(-50%,-50%);z-index:601;pointer-events:none}
+.locstatus{margin-top:.7rem;font-size:.92rem;line-height:1.45;padding:.65rem .8rem;border-radius:10px;background:#fdf0d0;border:1px dashed var(--gold);color:#6b4e12}
+.locstatus.ok{background:#e6f6ea;border:1px solid #1e9e4a;color:#14532d}
+.locprivacy{font-size:.8rem;color:#6b5a40;margin-top:.5rem}
+.leaflet-container{font:inherit}
 </style>
 </head>
 <body>
@@ -92,7 +111,17 @@ footer{text-align:center;padding:2rem 1rem 6rem;color:#e9dcc0}
   <div id="coLines"></div>
   <label>Your Name<input id="fName" autocomplete="name" placeholder="Full name"></label>
   <label>Mobile Number<input id="fPhone" type="tel" autocomplete="tel" placeholder="10-digit mobile"></label>
-  <label id="addrWrap">Delivery Address<textarea id="fAddr" rows="3" placeholder="House / flat, street, landmark, area"></textarea></label>
+  <div id="locWrap" class="locwrap">
+    <div class="lochead">📍 Apni Exact Location Pin Karo</div>
+    <p class="locsub">Map ko ghumao aur beech wale pin ko apne ghar ke bilkul upar set karo — delivery wala seedha aapke ghar ke saamne pahunchega.</p>
+    <button type="button" id="locBtn" onclick="useMyLocation()">◎ Use My Current Location</button>
+    <div class="locsearch"><input id="locSearch" type="search" placeholder="Area / landmark search — e.g. Tarnaka, Paradise" autocomplete="off"><button type="button" id="locSearchBtn" onclick="searchArea()">Search</button></div>
+    <div id="locResults"></div>
+    <div class="mapbox"><div id="locMap"></div><div class="centerpin">📍</div><div class="pindot"></div></div>
+    <div id="locStatus" class="locstatus">⚠️ Pin abhi set nahi hai. “Use My Current Location” dabao, area search karo, ya map ghuma kar pin apne ghar par set karo.</div>
+    <p class="locprivacy">🔒 Location sirf delivery ke liye aapke order ke saath bheji jayegi.</p>
+  </div>
+  <label id="addrWrap">House / Flat / Floor / Landmark<textarea id="fAddr" rows="3" placeholder="House / flat no., floor, building, paas ka landmark"></textarea></label>
   <label>Note (optional)<input id="fNote" placeholder="Less spicy, extra chutney..."></label>
   <div class="pay">
     <button id="rzpBtn" disabled>Pay Online (Razorpay) — Coming Soon</button>
@@ -206,17 +235,35 @@ document.addEventListener('DOMContentLoaded',()=>{
 });
 </script>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script id="billing-rules">
-/* Owner rules: 5% tax; delivery FREE on subtotal >= Rs 500; below that Rs 8 per km */
+/* Owner rules: 5% tax; delivery FREE on subtotal >= Rs 500; below that Rs 8 per km (auto distance from exact location pin) */
+const REST = {lat:17.44051, lng:78.47987}; /* Streets of Punjab, PG Road, Secunderabad */
+let locMap = null, accCircle = null;
+let pinLatLng = {lat:REST.lat, lng:REST.lng};
+let pinSet = false;          /* true only after customer sets pin (GPS / search / map move) */
+let pinAddr = '';            /* reverse-geocoded address of pin */
+let pinKm = null;            /* auto road distance restaurant -> pin */
+let pinKmApprox = false;
+let pinSeq = 0, pinTimer = null;
+
+function escHtml(x){return String(x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function haversineKm(a,b){
+  const R=6371, dLa=(b.lat-a.lat)*Math.PI/180, dLo=(b.lng-a.lng)*Math.PI/180;
+  const h=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLo/2)*Math.sin(dLo/2);
+  return 2*R*Math.asin(Math.sqrt(h));
+}
 function bill(){
-  const {t} = totals();
+  const t = totals().t;
   const tax = Math.round(t*0.05);
   let km = 0, delivery = 0;
-  if(mode==='Delivery' && t < 500){
-    km = parseFloat((document.getElementById('fKm')||{}).value) || 0;
+  const pending = (mode==='Delivery' && t < 500 && !(pinSet && pinKm !== null));
+  if(mode==='Delivery' && t < 500 && pinSet && pinKm !== null){
+    km = Math.round(pinKm*10)/10;
     delivery = Math.round(km*8);
   }
-  return {sub:t, tax, km, delivery, grand:t+tax+delivery, freeDelivery:(mode==='Delivery' && t>=500)};
+  return {sub:t, tax:tax, km:km, delivery:delivery, pending:pending,
+          grand:t+tax+delivery, freeDelivery:(mode==='Delivery' && t>=500)};
 }
 function renderBill(){
   const b = bill(); let h='';
@@ -224,45 +271,177 @@ function renderBill(){
   h+='<div class="line"><span>Subtotal</span><span>₹'+b.sub+'</span></div>';
   h+='<div class="line"><span>Tax (5% GST)</span><span>₹'+b.tax+'</span></div>';
   if(mode==='Delivery'){
-    h+='<div class="line"><span>Delivery '+(b.freeDelivery?'(Free — order ₹500+)':'(₹8/km'+(b.km?' × '+b.km+' km':'')+')')+'</span><span>'+(b.freeDelivery?'FREE':'₹'+b.delivery)+'</span></div>';
+    if(b.freeDelivery) h+='<div class="line"><span>Delivery (Free — order ₹500+)</span><span>FREE</span></div>';
+    else if(b.pending && !pinSet) h+='<div class="line"><span>Delivery (₹8/km) — 📍 location pin karo</span><span>—</span></div>';
+    else if(b.pending) h+='<div class="line"><span>Delivery — distance calculate ho raha hai…</span><span>—</span></div>';
+    else h+='<div class="line"><span>Delivery (₹8/km × '+b.km.toFixed(1)+' km'+(pinKmApprox?' approx':'')+')</span><span>₹'+b.delivery+'</span></div>';
   }
-  h+='<div class="line total"><span>Grand Total ('+mode+')</span><span>₹'+b.grand+'</span></div>';
+  h+='<div class="line total"><span>Grand Total ('+mode+(b.pending?' + delivery':'')+')</span><span>₹'+b.grand+'</span></div>';
   document.getElementById('coLines').innerHTML=h;
-  const kmWrap=document.getElementById('kmWrap');
-  if(kmWrap) kmWrap.style.display=(mode==='Delivery' && b.sub<500)?'block':'none';
+  updateLocStatus();
 }
+function updateLocStatus(msg){
+  const el=document.getElementById('locStatus'); if(!el) return;
+  if(msg){ el.className='locstatus'; el.textContent=msg; return; }
+  if(!pinSet){
+    el.className='locstatus';
+    el.textContent='⚠️ Pin abhi set nahi hai. “Use My Current Location” dabao, area search karo, ya map ghuma kar pin apne ghar par set karo.';
+    return;
+  }
+  const b=bill();
+  let h='✅ <b>Location set hai</b>';
+  if(pinAddr) h+='<br>'+escHtml(pinAddr);
+  h+='<br>Pin: '+pinLatLng.lat.toFixed(6)+', '+pinLatLng.lng.toFixed(6);
+  if(pinKm!==null){
+    h+='<br>Restaurant se distance: <b>'+(Math.round(pinKm*10)/10).toFixed(1)+' km</b>'+(pinKmApprox?' (approx)':'');
+    if(b.freeDelivery) h+=' · Delivery <b>FREE</b> (order ₹500+)';
+    else if(mode==='Delivery') h+=' · Delivery charge <b>₹'+b.delivery+'</b>';
+  } else h+='<br>Distance calculate ho raha hai…';
+  el.className='locstatus ok'; el.innerHTML=h;
+}
+function confirmPin(latlng){
+  pinLatLng={lat:latlng.lat, lng:latlng.lng};
+  pinSet=true;
+  schedulePinDetails();
+  renderBill();
+}
+function schedulePinDetails(){
+  clearTimeout(pinTimer);
+  pinTimer=setTimeout(updatePinDetails, 650);
+}
+async function updatePinDetails(){
+  if(!pinSet) return;
+  const seq=++pinSeq, at={lat:pinLatLng.lat, lng:pinLatLng.lng};
+  /* reverse geocode (detected address) */
+  const revP=fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat='+at.lat+'&lon='+at.lng)
+    .then(function(r){return r.json()})
+    .then(function(j){ if(seq===pinSeq && j && j.display_name){ pinAddr=j.display_name; updateLocStatus(); } })
+    .catch(function(){ /* detected address optional; pin link still exact */ });
+  /* road distance via OSRM, fallback haversine x1.3 */
+  try{
+    const url='https://router.project-osrm.org/route/v1/driving/'+REST.lng+','+REST.lat+';'+at.lng+','+at.lat+'?overview=false';
+    const r=await fetch(url); const j=await r.json();
+    if(seq!==pinSeq) return;
+    if(j && j.routes && j.routes[0] && typeof j.routes[0].distance==='number'){
+      pinKm=j.routes[0].distance/1000; pinKmApprox=false;
+    } else throw new Error('no route');
+  }catch(e){
+    if(seq!==pinSeq) return;
+    pinKm=haversineKm(REST,at)*1.3; pinKmApprox=true;
+  }
+  await revP.catch(function(){});
+  renderBill();
+}
+function initLocMap(){
+  if(locMap){ setTimeout(function(){locMap.invalidateSize()},80); setTimeout(function(){locMap.invalidateSize()},350); return; }
+  if(!window.L){ updateLocStatus('⚠️ Map load nahi ho paya (internet check karo). “Use My Current Location” se phir bhi exact pin set ho jayega.'); return; }
+  locMap=L.map('locMap',{zoomControl:true}).setView([pinLatLng.lat,pinLatLng.lng], pinSet?17:16);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+  }).addTo(locMap);
+  locMap.on('dragend',function(){ confirmPin(locMap.getCenter()); });
+  locMap.on('zoomend',function(){ confirmPin(locMap.getCenter()); });
+  locMap.on('click',function(e){ confirmPin(e.latlng); locMap.panTo(e.latlng); });
+  locMap.on('moveend',function(){
+    const c=locMap.getCenter(); pinLatLng={lat:c.lat,lng:c.lng};
+    if(pinSet) schedulePinDetails();
+  });
+  setTimeout(function(){locMap.invalidateSize()},80);
+  setTimeout(function(){locMap.invalidateSize()},350);
+}
+function useMyLocation(){
+  const btn=document.getElementById('locBtn');
+  if(!navigator.geolocation){
+    updateLocStatus('⚠️ Is browser me GPS location available nahi hai. Map ghuma kar ya area search karke pin apne ghar par set karo.');
+    return;
+  }
+  btn.disabled=true; btn.textContent='◎ Location mil rahi hai…';
+  navigator.geolocation.getCurrentPosition(function(pos){
+    btn.disabled=false; btn.textContent='◎ Use My Current Location';
+    const ll={lat:pos.coords.latitude, lng:pos.coords.longitude};
+    confirmPin(ll);
+    if(locMap){
+      locMap.setView([ll.lat,ll.lng],18);
+      if(accCircle) accCircle.remove();
+      if(pos.coords.accuracy) accCircle=L.circle([ll.lat,ll.lng],{radius:pos.coords.accuracy,color:'#14532d',weight:1,fillOpacity:.12}).addTo(locMap);
+    }
+  },function(err){
+    btn.disabled=false; btn.textContent='◎ Use My Current Location';
+    const m = err && err.code===1
+      ? '⚠️ Location permission band hai. Browser me location allow karo, ya map ghuma kar / area search karke pin apne ghar par set karo.'
+      : '⚠️ GPS location nahi mili. Map ghuma kar ya area search karke pin apne ghar par set karo.';
+    updateLocStatus(m);
+  },{enableHighAccuracy:true, timeout:15000, maximumAge:0});
+}
+async function searchArea(){
+  const inp=document.getElementById('locSearch'), btn=document.getElementById('locSearchBtn'), box=document.getElementById('locResults');
+  let q=inp.value.trim();
+  if(!q){ inp.focus(); return; }
+  if(!/hyderabad|secunderabad/i.test(q)) q=q+', Secunderabad, Hyderabad';
+  btn.disabled=true; btn.textContent='…'; box.innerHTML='';
+  try{
+    const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&addressdetails=1&viewbox=78.30,17.60,78.65,17.30&bounded=0&q='+encodeURIComponent(q);
+    const r=await fetch(url); const j=await r.json();
+    if(!j || !j.length){ box.innerHTML='<div class="locstatus">Area nahi mila — naam thoda alag likh kar try karo, ya map ghuma kar pin set karo.</div>'; return; }
+    j.forEach(function(it){
+      const b=document.createElement('button'); b.type='button'; b.textContent='📍 '+it.display_name;
+      b.onclick=function(){
+        const ll={lat:parseFloat(it.lat), lng:parseFloat(it.lon)};
+        pinAddr=it.display_name; box.innerHTML='';
+        confirmPin(ll);
+        if(locMap) locMap.setView([ll.lat,ll.lng],17);
+      };
+      box.appendChild(b);
+    });
+  }catch(e){
+    box.innerHTML='<div class="locstatus">⚠️ Search nahi ho paya (internet check karo). Map ghuma kar pin set karo ya “Use My Current Location” dabao.</div>';
+  }finally{ btn.disabled=false; btn.textContent='Search'; }
+}
+document.getElementById('locSearch').addEventListener('keydown',function(e){
+  if(e.key==='Enter'){ e.preventDefault(); searchArea(); }
+});
 const _openCheckout = openCheckout;
 openCheckout = function(){
   _openCheckout();
-  if(!document.getElementById('kmWrap')){
-    const l=document.createElement('label'); l.id='kmWrap';
-    l.innerHTML='Distance from restaurant (km) — delivery ₹8/km, free on ₹500+<input id="fKm" type="number" min="0" step="0.5" placeholder="e.g. 3">';
-    document.getElementById('addrWrap').after(l);
-    document.getElementById('fKm').addEventListener('input',renderBill);
-  }
+  document.getElementById('locWrap').style.display = mode==='Delivery' ? 'block' : 'none';
   renderBill();
+  if(mode==='Delivery') initLocMap();
 };
-orderWhatsApp = function(){
+orderWhatsApp = async function(){
   const name=document.getElementById('fName').value.trim();
   const phone=document.getElementById('fPhone').value.trim();
   const addr=document.getElementById('fAddr').value.trim();
   const note=document.getElementById('fNote').value.trim();
   if(!name||phone.replace(/\D/g,'').length<10){alert('Please enter your name and 10-digit mobile number.');return}
-  if(mode==='Delivery'&&!addr){alert('Please enter your delivery address.');return}
+  if(mode==='Delivery'&&!addr){alert('Please enter House / Flat / Floor / Landmark.');return}
+  if(mode==='Delivery'&&!pinSet){
+    alert('📍 Pehle apni exact location pin karo — “Use My Current Location” dabao ya map ghuma kar pin apne ghar ke upar set karo. Isse delivery wala seedha aapke ghar ke saamne pahunchega.');
+    document.getElementById('locWrap').scrollIntoView({behavior:'smooth',block:'center'});
+    return;
+  }
+  if(mode==='Delivery'&&pinKm===null){ await updatePinDetails(); }
   const b=bill();
-  if(mode==='Delivery' && b.sub<500 && !b.km){alert('Please enter distance in km for delivery charge (₹8/km). Free delivery on orders ₹500+.');return}
   let msg='*New Order — Streets of Punjab*\nType: '+mode+'\n\n';
   cart.forEach((q,idx)=>{msg+='• '+MENU[idx].name+' × '+q+' — ₹'+(q*MENU[idx].price)+'\n'});
   msg+='\nSubtotal: ₹'+b.sub+'\nTax (5% GST): ₹'+b.tax;
-  if(mode==='Delivery') msg+='\nDelivery: '+(b.freeDelivery?'FREE (order ₹500+)':'₹'+b.delivery+' ('+b.km+' km × ₹8)');
+  if(mode==='Delivery') msg+='\nDelivery: '+(b.freeDelivery?'FREE (order ₹500+)':'₹'+b.delivery+' ('+b.km.toFixed(1)+' km × ₹8)');
   msg+='\n*Grand Total: ₹'+b.grand+'*\n\nName: '+name+'\nMobile: '+phone;
-  if(mode==='Delivery') msg+='\nAddress: '+addr;
+  if(mode==='Delivery'){
+    const la=pinLatLng.lat.toFixed(6), lo=pinLatLng.lng.toFixed(6);
+    msg+='\n\n*📍 Delivery Location (Exact Pin)*';
+    msg+='\nHouse/Flat/Landmark: '+addr;
+    if(pinAddr) msg+='\nDetected Address: '+pinAddr;
+    msg+='\nCoordinates: '+la+', '+lo;
+    msg+='\n📍 Google Maps Pin: https://www.google.com/maps?q='+la+','+lo;
+    msg+='\n🧭 Directions: https://www.google.com/maps/dir/?api=1&destination='+la+','+lo;
+    msg+='\nDistance: '+b.km.toFixed(1)+' km · Delivery: '+(b.freeDelivery?'FREE':'₹'+b.delivery);
+  }
   if(note) msg+='\nNote: '+note;
   window.open('https://wa.me/919885500013?text='+encodeURIComponent(msg),'_blank');
 };
 document.addEventListener('DOMContentLoaded',()=>{
   const n=document.querySelector('.note');
-  if(n) n.textContent='5% GST applicable · Delivery FREE on orders ₹500+ · Below ₹500 delivery ₹8/km · Order takes minimum 15 to 20 minutes · Soft drinks & water bottle as per MRP';
+  if(n) n.textContent='5% GST applicable · Delivery FREE on orders ₹500+ · Below ₹500 delivery ₹8/km (exact location pin se auto distance) · Order takes minimum 15 to 20 minutes · Soft drinks & water bottle as per MRP';
 });
 </script>
 
