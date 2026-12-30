@@ -8,8 +8,9 @@
 <meta name="keywords" content="Streets of Punjab, Streets of Punjab PG Road, Streets of Punjab Secunderabad, best Punjabi restaurant Secunderabad, best restaurant in Secunderabad, pure veg restaurant PG Road, paneer tikka Secunderabad, tandoori chaap Hyderabad">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://streetsofpunjabofficial.github.io/">
-<meta name="theme-color" content="#2a120b">
+<meta name="theme-color" content="#10261a">
 <meta property="og:type" content="restaurant">
+<meta property="og:site_name" content="Streets of Punjab">
 <meta property="og:title" content="Streets of Punjab | Pure Veg Punjabi Restaurant, PG Road, Secunderabad">
 <meta property="og:description" content="Good food. Good mood. Authentic Punjabi vegetarian food on PG Road, Secunderabad. Open every day 12 PM–11:30 PM.">
 <meta property="og:url" content="https://streetsofpunjabofficial.github.io/">
@@ -19,7 +20,16 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;0,9..144,900;1,9..144,600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "Streets of Punjab",
+  "alternateName": ["Streets Of Punjab PG Road", "Streets of Punjab Secunderabad"],
+  "url": "https://streetsofpunjabofficial.github.io/"
+}
+</script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -195,6 +205,101 @@ footer a{color:var(--gold2);font-weight:600}
   footer{padding-bottom:8rem}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+
+<style id="premium-theme">
+/* ===== Premium Punjabi theme v2 ===== */
+:root{
+  --bg:#f7ecd7; --cream:#fffaf0; --ink:#1d2a1e; --muted:#6b5a44;
+  --maroon:#6d1a10; --maroon2:#8c2b16; --gold:#d99a26; --gold2:#f2c14e;
+  --emerald:#10261a; --emerald2:#173a26; --line:#e7d3ae;
+  --shadow:0 24px 55px rgba(29,42,30,.22);
+}
+body{background:
+  radial-gradient(700px 380px at 8% 0%,rgba(217,154,38,.16),transparent 60%),
+  radial-gradient(700px 420px at 100% 22%,rgba(109,26,16,.10),transparent 60%),
+  var(--bg)}
+header{background:rgba(16,38,26,.97);border-bottom:3px solid var(--gold)}
+.brand small{color:var(--gold2)}
+.nav-call{background:linear-gradient(135deg,var(--gold2),var(--gold))}
+
+/* Phulkari-inspired strip */
+.phulkari{height:10px;background:
+  repeating-linear-gradient(45deg,#c0392b 0 14px,#e67e22 14px 28px,#f2c14e 28px 42px,#1e7a3c 42px 56px,#7d3c98 56px 70px,#c0392b 70px 84px)}
+
+/* Full-bleed premium hero */
+.hero{position:relative;background:
+  linear-gradient(90deg,rgba(10,26,17,.94) 0%,rgba(16,38,26,.88) 42%,rgba(60,18,8,.55) 72%,rgba(60,18,8,.35) 100%),
+  url('assets/paneer-tikka.jpg') center/cover no-repeat;
+  min-height:92svh;display:flex;align-items:center}
+.hero::after{content:"";position:absolute;inset:auto 0 0 0;height:120px;
+  background:linear-gradient(180deg,transparent,rgba(10,26,17,.75))}
+.hero-grid{grid-template-columns:1fr;max-width:1180px;padding:4.5rem 0 6rem;position:relative;z-index:2}
+.hero-grid>div:first-child{max-width:46rem}
+.hero-photo{display:none}
+.hero .welcome{color:var(--gold2);letter-spacing:.18em;text-transform:uppercase;font-size:.85rem}
+.hero h1{font-size:clamp(2.7rem,6.4vw,5.1rem);font-weight:900;text-shadow:0 4px 30px rgba(0,0,0,.45)}
+.hero h1 .gold{background:linear-gradient(92deg,#f7d774,#e8a93d 55%,#f7d774);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .tagline{font-size:clamp(1.4rem,2.8vw,2rem)}
+.hero p.lead{font-size:1.13rem;color:#f6e8cf}
+.hero-chips{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.5rem}
+.hero-chips span{background:rgba(255,250,240,.12);border:1px solid rgba(242,193,78,.55);
+  backdrop-filter:blur(6px);color:#fff6e0;padding:.5rem 1rem;border-radius:999px;font-weight:700;font-size:.9rem}
+.btn{box-shadow:0 12px 28px rgba(0,0,0,.22)}
+.btn-gold{background:linear-gradient(135deg,#f7d774,#d99a26)}
+
+/* Marquee */
+.marquee{background:var(--maroon);color:#ffe9bd;overflow:hidden;white-space:nowrap;padding:.8rem 0;
+  font-family:Fraunces,serif;font-size:1.12rem;font-weight:700;letter-spacing:.03em}
+.marquee-track{display:inline-block;animation:scroll 26s linear infinite}
+@keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* Sections */
+section{position:relative}
+.sec-head h2{position:relative;padding-bottom:.7rem}
+.sec-head h2::after{content:"";position:absolute;left:0;bottom:0;width:74px;height:4px;border-radius:99px;
+  background:linear-gradient(90deg,var(--maroon2),var(--gold))}
+.eyebrow{color:var(--maroon2)}
+.split img.photo{border:6px solid #fffaf0;outline:1px solid var(--line)}
+.ticks li::before{background:var(--emerald2)}
+
+/* Menu on deep emerald */
+.dishes{background:
+  radial-gradient(800px 420px at 90% 0%,rgba(217,154,38,.22),transparent 60%),
+  linear-gradient(160deg,var(--emerald) 0%,var(--emerald2) 60%,#0c1d13 100%);color:#fff6e0}
+.dishes .sec-head p{color:#e9d9b8}
+.dishes .eyebrow{color:var(--gold2)}
+.card{background:var(--cream);border:0;border-radius:24px;transition:transform .25s ease,box-shadow .25s ease}
+.card:hover{transform:translateY(-8px);box-shadow:0 28px 55px rgba(0,0,0,.35)}
+.card img{transition:transform .4s ease}
+.card:hover img{transform:scale(1.06)}
+.card-body h3{color:var(--maroon)}
+.menu-note{background:linear-gradient(120deg,var(--maroon),#8c2b16);border:1px solid rgba(242,193,78,.5)}
+
+/* Gallery */
+.gallery-grid img{border:5px solid #fffaf0;box-shadow:0 14px 34px rgba(29,42,30,.18);border-radius:20px}
+
+/* Order */
+.order{background:
+  radial-gradient(800px 420px at 10% 0%,rgba(242,193,78,.25),transparent 60%),
+  linear-gradient(140deg,#3d0f08,#6d1a10 60%,#4a130b)}
+.order-card{background:rgba(255,250,240,.07);backdrop-filter:blur(6px)}
+
+/* Visit / FAQ / footer */
+.visit-card{border-top:6px solid var(--gold)}
+.faq details{border-left:5px solid var(--gold)}
+footer{background:var(--emerald)}
+.action-bar{background:var(--emerald);border-top:3px solid var(--gold)}
+.info-strip{background:linear-gradient(90deg,var(--emerald),var(--emerald2),var(--emerald))}
+@media (max-width:680px){
+  .hero{min-height:88svh;background:
+    linear-gradient(180deg,rgba(10,26,17,.82) 0%,rgba(16,38,26,.72) 55%,rgba(60,18,8,.78) 100%),
+    url('assets/paneer-tikka.jpg') center/cover no-repeat}
+  .hero-grid{padding:3rem 0 4.5rem}
+  .nav-links{background:var(--emerald)}
+}
+@media (prefers-reduced-motion:reduce){.marquee-track{animation:none}}
 </style>
 </head>
 <body>
