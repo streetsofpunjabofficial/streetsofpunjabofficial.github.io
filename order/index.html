@@ -118,6 +118,7 @@ footer{text-align:center;padding:2rem 1rem 6rem;color:#e9dcc0}
     <div class="locsearch"><input id="locSearch" type="search" placeholder="Area / landmark search — e.g. Tarnaka, Paradise" autocomplete="off"><button type="button" id="locSearchBtn" onclick="searchArea()">Search</button></div>
     <div id="locResults"></div>
     <div class="mapbox"><div id="locMap"></div><div class="centerpin">📍</div><div class="pindot"></div></div>
+    <button type="button" id="locLockBtn" onclick="togglePinLock()" style="display:none;width:100%;margin-top:.5rem;padding:.8rem;border-radius:999px;border:0;background:#14532d;color:#fff8e7;font:inherit;font-weight:800;cursor:pointer">🔒 Confirm This Location</button>
     <div id="locStatus" class="locstatus">⚠️ Pin abhi set nahi hai. “Use My Current Location” dabao, area search karo, ya map ghuma kar pin apne ghar par set karo.</div>
     <p class="locprivacy">🔒 Your location is sent only with your order, for delivery.</p>
   </div>
@@ -263,7 +264,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 const REST = {lat:17.44051, lng:78.47987}; /* Streets of Punjab, PG Road, Secunderabad */
 let locMap = null, accCircle = null;
 let pinLatLng = {lat:REST.lat, lng:REST.lng};
-let pinSet = false;          /* true only after customer sets pin (GPS / search / map move) */
+let pinSet = false; let pinLocked = false;          /* true only after customer sets pin (GPS / search / map move) */
 let pinAddr = '';            /* reverse-geocoded address of pin */
 let pinKm = null;            /* auto road distance restaurant -> pin */
 let pinKmApprox = false;
@@ -319,7 +320,7 @@ function updateLocStatus(msg){
     return;
   }
   const b=bill();
-  let h='✅ <b>Location set hai</b>';
+  let h= pinLocked ? '🔒 <b>Location locked</b> — scroll karne se pin nahi hilega. Badalna ho to Change Location dabao.' : '✅ <b>Location set hai</b> — sahi jagah par hai to Confirm This Location dabao, phir pin lock ho jayega.';
   if(pinAddr) h+='<br>'+escHtml(pinAddr);
   h+='<br>Pin: '+pinLatLng.lat.toFixed(6)+', '+pinLatLng.lng.toFixed(6);
   if(pinKm!==null){
@@ -332,9 +333,24 @@ function updateLocStatus(msg){
 function confirmPin(latlng){
   pinLatLng={lat:latlng.lat, lng:latlng.lng};
   pinSet=true;
+  updateLockBtn();
   schedulePinDetails();
   renderBill();
 }
+function setMapInteractive(on){
+  if(!locMap) return;
+  ['dragging','touchZoom','doubleClickZoom','boxZoom','keyboard'].forEach(function(k){ if(locMap[k]){ on?locMap[k].enable():locMap[k].disable(); } });
+  if(locMap.scrollWheelZoom) locMap.scrollWheelZoom.disable();
+}
+function updateLockBtn(){
+  const b=document.getElementById('locLockBtn'); if(!b) return;
+  b.style.display = pinSet ? 'block' : 'none';
+  b.textContent = pinLocked ? '🔓 Change Location' : '🔒 Confirm This Location';
+  b.style.background = pinLocked ? '#7a1f2b' : '#14532d';
+}
+function lockPin(){ if(!pinSet) return; pinLocked=true; setMapInteractive(false); updateLockBtn(); updateLocStatus(); }
+function unlockPin(){ pinLocked=false; setMapInteractive(true); updateLockBtn(); }
+function togglePinLock(){ pinLocked ? unlockPin() : lockPin(); }
 function schedulePinDetails(){
   clearTimeout(pinTimer);
   pinTimer=setTimeout(updatePinDetails, 650);
@@ -365,16 +381,17 @@ async function updatePinDetails(){
 function initLocMap(){
   if(locMap){ setTimeout(function(){locMap.invalidateSize()},80); setTimeout(function(){locMap.invalidateSize()},350); return; }
   if(!window.L){ updateLocStatus('⚠️ Map load nahi ho paya (internet check karo). “Use My Current Location” se phir bhi exact pin set ho jayega.'); return; }
-  locMap=L.map('locMap',{zoomControl:true}).setView([pinLatLng.lat,pinLatLng.lng], pinSet?17:16);
+  locMap=L.map('locMap',{zoomControl:true,scrollWheelZoom:false}).setView([pinLatLng.lat,pinLatLng.lng], pinSet?17:16);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
     maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
   }).addTo(locMap);
-  locMap.on('dragend',function(){ confirmPin(locMap.getCenter()); });
-  locMap.on('zoomend',function(){ confirmPin(locMap.getCenter()); });
-  locMap.on('click',function(e){ confirmPin(e.latlng); locMap.panTo(e.latlng); });
+  locMap.on('dragend',function(){ if(!pinLocked) confirmPin(locMap.getCenter()); });
+  locMap.on('zoomend',function(){ if(!pinLocked && pinSet) confirmPin(locMap.getCenter()); });
+  locMap.on('click',function(e){ if(pinLocked) return; confirmPin(e.latlng); locMap.panTo(e.latlng); });
   locMap.on('moveend',function(){
+    if(pinLocked || !pinSet) return;
     const c=locMap.getCenter(); pinLatLng={lat:c.lat,lng:c.lng};
-    if(pinSet) schedulePinDetails();
+    schedulePinDetails();
   });
   setTimeout(function(){locMap.invalidateSize()},80);
   setTimeout(function(){locMap.invalidateSize()},350);
@@ -392,6 +409,7 @@ function useMyLocation(){
     confirmPin(ll);
     if(locMap){
       locMap.setView([ll.lat,ll.lng],18);
+      setTimeout(lockPin, 400);
       if(accCircle) accCircle.remove();
       if(pos.coords.accuracy) accCircle=L.circle([ll.lat,ll.lng],{radius:pos.coords.accuracy,color:'#14532d',weight:1,fillOpacity:.12}).addTo(locMap);
     }
@@ -419,7 +437,7 @@ async function searchArea(){
         const ll={lat:parseFloat(it.lat), lng:parseFloat(it.lon)};
         pinAddr=it.display_name; box.innerHTML='';
         confirmPin(ll);
-        if(locMap) locMap.setView([ll.lat,ll.lng],17);
+        if(locMap){ locMap.setView([ll.lat,ll.lng],17); setTimeout(lockPin, 400); }
       };
       box.appendChild(b);
     });
