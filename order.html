@@ -162,5 +162,48 @@ function orderWhatsApp(){
   window.open('https://wa.me/919885500013?text='+encodeURIComponent(msg),'_blank');
 }
 </script>
+
+<style id="royal-punjabi">
+body{background:radial-gradient(1200px 600px at 50% -100px,#3d0a14 0%,transparent 60%),linear-gradient(180deg,#160408,#0a1f14 420px)}
+.hero{padding:3rem 1rem 1.6rem;background:linear-gradient(180deg,rgba(40,6,12,.82),rgba(14,42,28,.78) 70%,rgba(10,31,20,.95)),url('assets/paneer-tikka.jpg') center 68%/cover}
+.hero h1{font-size:clamp(2.4rem,8vw,4rem);text-shadow:0 4px 24px rgba(0,0,0,.6)}
+.hero .royal{font-family:Fraunces,serif;font-style:italic;color:var(--gold2);font-size:1.25rem}
+.search{margin:1.1rem auto 0;max-width:26rem;display:flex;background:rgba(255,248,236,.96);border-radius:999px;padding:.25rem;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.search input{flex:1;border:0;outline:0;background:transparent;font:inherit;padding:.55rem 1rem;color:#241a12}
+.search span{align-self:center;padding:0 .7rem}
+h2{font-size:2rem;letter-spacing:.02em}
+h2::before,h2::after{content:" ◆ ";color:var(--gold);font-size:.55em;vertical-align:middle}
+.item{position:relative;border:1.5px solid #e3c98a;background:linear-gradient(180deg,#fffdf6,#fff3da);transition:transform .15s,box-shadow .15s}
+.item:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(0,0,0,.45)}
+.item h3{font-family:Fraunces,serif;font-size:1.08rem;color:#3d0a14}
+.badge{position:absolute;top:-10px;right:12px;background:linear-gradient(135deg,#a41623,#5c1220);color:#ffd97a;font-size:.68rem;font-weight:800;letter-spacing:.06em;padding:.28rem .65rem;border-radius:999px;border:1px solid var(--gold)}
+.cats{background:rgba(22,4,8,.97)}
+.cats a{background:rgba(232,163,23,.12)}
+#cartbar{border-top:2px solid var(--gold)}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+  const hero=document.querySelector('.hero');
+  const r=document.createElement('p');r.className='royal';r.textContent='◆ Punjabi Aagey Oye ◆';hero.prepend(r);
+  const s=document.createElement('div');s.className='search';
+  s.innerHTML='<span>🔍</span><input id="q" type="search" placeholder="Search paneer, chaap, paratha...">';
+  hero.appendChild(s);
+  const best=['Paneer Tikka','Chole Bhature','Dal Makhani','Patiala Style Lassi (500ml)','Tandoori Soya Chaap','Paneer Butter Masala','Amritsari Kulcha','Aloo Paratha (Curd & Pickle Included)'];
+  document.querySelectorAll('.item').forEach(el=>{
+    const name=el.querySelector('h3').textContent;
+    if(best.includes(name)){const b=document.createElement('span');b.className='badge';b.textContent='★ BESTSELLER';el.appendChild(b);}
+  });
+  document.getElementById('q').addEventListener('input',e=>{
+    const v=e.target.value.toLowerCase();
+    document.querySelectorAll('.item').forEach(el=>{
+      el.style.display=el.querySelector('h3').textContent.toLowerCase().includes(v)?'':'none';
+    });
+    document.querySelectorAll('main section').forEach(sec=>{
+      const any=[...sec.querySelectorAll('.item')].some(el=>el.style.display!=='none');
+      sec.style.display=any?'':'none';
+    });
+  });
+});
+</script>
 </body>
 </html>
