@@ -31,7 +31,7 @@ header{position:sticky;top:0;z-index:50;background:rgba(10,31,20,.97);border-bot
 main{max-width:72rem;margin:0 auto;padding:0 1rem 7rem}
 section{margin-top:1.8rem}
 h2{font-family:Fraunces,serif;color:var(--gold2);font-size:1.7rem;text-align:center;margin-bottom:1rem}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(430px,100%),1fr));gap:.9rem}
 .item{background:var(--cream);color:var(--ink);border-radius:16px;padding:1rem;display:flex;flex-direction:column;gap:.5rem;box-shadow:0 8px 22px rgba(0,0,0,.35)}
 .item .veg{width:16px;height:16px;border:2px solid #1e7a3c;border-radius:4px;display:inline-flex;align-items:center;justify-content:center}
 .item .veg::after{content:"";width:8px;height:8px;border-radius:50%;background:#1e7a3c}
@@ -268,7 +268,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 
 <style id="item-photos">
 .item{padding:1rem;display:flex;flex-direction:row;gap:1rem;align-items:flex-start;overflow:visible}
-.item .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:.45rem;padding:.2rem 0}
+.item .body{flex:1;min-width:0;overflow-wrap:break-word;display:flex;flex-direction:column;gap:.45rem;padding:.2rem 0}
 .item .body .row{margin-top:.2rem}
 .photowrap{flex:0 0 150px;width:150px;position:relative;padding-bottom:18px}
 .item .photo{width:150px;height:118px;border-radius:16px;display:block;background-repeat:no-repeat}
@@ -288,6 +288,8 @@ document.addEventListener('DOMContentLoaded',()=>{
     img.style.backgroundImage="url('"+A+"grids/grid-"+g+".webp')";
     img.style.backgroundSize='300% 300%';
     img.style.backgroundPosition=(col*50)+'% '+(row*50)+'%';
+    const parathaPhotos={47:'aloo-paratha.webp',48:'gobi-paratha.webp',49:'pyaaz-paratha.webp',50:'mixed-paratha.webp',51:'paneer-paratha.webp'};
+    if(parathaPhotos[idx]){img.style.backgroundImage="url('"+A+parathaPhotos[idx]+"')";img.style.backgroundSize='cover';img.style.backgroundPosition='center';}
     const body=document.createElement('div'); body.className='body';
     while(el.firstChild) body.appendChild(el.firstChild);
     const wrap=document.createElement('div'); wrap.className='photowrap'; wrap.appendChild(img);
