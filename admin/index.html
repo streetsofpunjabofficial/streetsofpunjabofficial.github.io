@@ -372,7 +372,7 @@ tr:hover td{background:rgba(253,240,208,.5)}
     <section class="view" id="view-customers">
       <div class="panel">
         <h2>Customers</h2>
-        <p class="sub">Everyone who created an account on the website — name, mobile, address and orders. PIN is locked for security and cannot be shown; use Reset PIN if a customer forgets it.</p>
+        <p class="sub">Everyone who created an account on the website — name, mobile, address and orders. PIN stays hidden — tap 👁 to see it. Reset PIN or Delete the account anytime; a deleted customer can create a fresh account again.</p>
         <div class="toolbar"><input id="custSearch" type="search" placeholder="🔍 Search name or mobile…"></div>
         <div style="overflow:auto"><table>
           <thead><tr><th>Customer</th><th>Mobile</th><th>PIN</th><th>Address</th><th>Orders</th><th>Total Spent</th><th>Joined</th><th></th></tr></thead>
@@ -486,19 +486,25 @@ function updateSoundBanner(){
 function ringOnce(){
   if(!soundOn || !audioReady()) return;
   const t = audioCtx.currentTime;
-  // Tring-tring bell: two bright strikes, repeated once
-  [0, .45].forEach(off=>{
-    [1568, 2093].forEach(f=>{
+  // Loud Swiggy-style bell: compressor + rich harmonics, rapid tring-tring strikes
+  const comp = audioCtx.createDynamicsCompressor();
+  comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 12;
+  comp.attack.value = .002; comp.release.value = .18;
+  const master = audioCtx.createGain(); master.gain.value = 1.0;
+  comp.connect(master); master.connect(audioCtx.destination);
+  for(let strike=0; strike<7; strike++){
+    const off = strike * .32;
+    [[1319,.55],[1976,.38],[2637,.26],[3520,.14]].forEach(([f,g0])=>{
       const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-      o.type = "sine"; o.frequency.value = f;
-      o.connect(g); g.connect(audioCtx.destination);
+      o.type = "triangle"; o.frequency.value = f;
+      o.connect(g); g.connect(comp);
       g.gain.setValueAtTime(.0001, t+off);
-      g.gain.exponentialRampToValueAtTime(.22, t+off+.02);
-      g.gain.exponentialRampToValueAtTime(.0001, t+off+.4);
-      o.start(t+off); o.stop(t+off+.45);
+      g.gain.exponentialRampToValueAtTime(g0, t+off+.015);
+      g.gain.exponentialRampToValueAtTime(.0001, t+off+.3);
+      o.start(t+off); o.stop(t+off+.34);
     });
-  });
-  if(navigator.vibrate) navigator.vibrate([200,100,200]);
+  }
+  if(navigator.vibrate) navigator.vibrate([250,100,250,100,250]);
 }
 function beep(){ unlockAudio(); ringOnce(); }
 function pendingCount(){ return orders.filter(o=>o.status==="pending").length; }
@@ -698,13 +704,35 @@ function renderCustomers(){
   const q = ($("#custSearch").value || "").toLowerCase();
   const list = customers.filter(c=>!q || (c.name||"").toLowerCase().includes(q) || (c.mobile||"").includes(q));
   $("#custBody").innerHTML = list.map(c=>'<tr><td><b>'+esc(c.name||"—")+'</b></td><td>'+esc(c.mobile)+'</td>'+
-    '<td>••••</td><td>'+esc(c.address||c.detected_address||"—")+'</td><td>'+(c.orders||0)+'</td>'+
+    '<td><span class="pin-val" data-pin="'+esc(c.pin||"")+'">••••</span> '+(c.pin?'<button class="btn btn-ghost" data-show-pin title="Show PIN">👁</button>':'<small title="PIN will appear after customer logs in once, or reset it">—</small>')+'</td><td>'+esc(c.address||c.detected_address||"—")+'</td><td>'+(c.orders||0)+'</td>'+
     '<td>'+inr(c.total_spent||0)+'</td><td>'+(c.created_at?new Date(c.created_at).toLocaleDateString("en-IN"):"—")+'</td>'+
-    '<td><button class="btn btn-ghost" data-reset-pin="'+esc(c.mobile)+'">Reset PIN</button></td></tr>').join("");
+    '<td style="white-space:nowrap"><button class="btn btn-ghost" data-reset-pin="'+esc(c.mobile)+'">Reset PIN</button> '+
+    '<button class="btn btn-maroon" data-delete-cust="'+esc(c.mobile)+'" data-name="'+esc(c.name||"")+'">Delete User</button></td></tr>').join("");
   $("#custEmpty").classList.toggle("hidden", list.length>0);
 }
 $("#custSearch").addEventListener("input", renderCustomers);
 $("#custBody").addEventListener("click", async e=>{
+  const eye = e.target.closest("[data-show-pin]");
+  if(eye){
+    const cell = eye.parentElement.querySelector(".pin-val");
+    const shown = cell.textContent !== "••••";
+    cell.textContent = shown ? "••••" : cell.dataset.pin;
+    eye.textContent = shown ? "👁" : "🙈";
+    return;
+  }
+  const del = e.target.closest("[data-delete-cust]");
+  if(del){
+    const mobile = del.dataset.deleteCust;
+    if(!confirm("Delete customer " + (del.dataset.name || mobile) + " (" + mobile + ")?\nTheir account will be removed. They can create a new account again with the same mobile number.")) return;
+    del.disabled = true;
+    try{
+      await api("/admin/customers/" + encodeURIComponent(mobile), {method:"DELETE"});
+      customers = customers.filter(c=>c.mobile !== mobile);
+      renderCustomers();
+      toast("Customer deleted: " + mobile);
+    }catch(ex){ toast(ex.message, true); del.disabled = false; }
+    return;
+  }
   const btn = e.target.closest("[data-reset-pin]"); if(!btn) return;
   const mobile = btn.dataset.resetPin;
   const pin = prompt("New 4-digit PIN for " + mobile + ":");
@@ -713,6 +741,8 @@ $("#custBody").addEventListener("click", async e=>{
   btn.disabled = true;
   try{
     await api("/admin/customers/" + encodeURIComponent(mobile) + "/reset-pin", {method:"POST", body:{pin:pin.trim()}});
+    const c = customers.find(x=>x.mobile === mobile); if(c) c.pin = pin.trim();
+    renderCustomers();
     toast("PIN reset for " + mobile + ". Tell the customer the new PIN.");
   }catch(ex){ toast(ex.message, true); }
   btn.disabled = false;
