@@ -312,6 +312,7 @@ tr:hover td{background:rgba(253,240,208,.5)}
     <button class="nav-btn active" data-view="dashboard">🏠 Dashboard</button>
     <button class="nav-btn" data-view="orders">🧾 Live Orders <span class="count hidden" id="newCount">0</span></button>
     <button class="nav-btn" data-view="menu">🍽️ Menu</button>
+    <button class="nav-btn" data-view="customers">👥 Customers</button>
     <button class="nav-btn" data-view="reports">📊 Reports</button>
     <button class="nav-btn" data-view="settings">⚙️ Settings</button>
     <div class="side-foot">Pure Veg Punjabi Restaurant<br>PG Road, Secunderabad<br>Open Daily 12 PM – 11:30 PM</div>
@@ -359,6 +360,20 @@ tr:hover td{background:rgba(253,240,208,.5)}
           <tbody id="menuBody"></tbody>
         </table></div>
         <div class="empty hidden" id="menuEmpty"><span class="big">🍽️</span>No menu items found.</div>
+      </div>
+    </section>
+
+    <!-- Customers -->
+    <section class="view" id="view-customers">
+      <div class="panel">
+        <h2>Customers</h2>
+        <p class="sub">Everyone who created an account on the website — name, mobile, address and orders. PIN is locked for security and cannot be shown; use Reset PIN if a customer forgets it.</p>
+        <div class="toolbar"><input id="custSearch" type="search" placeholder="🔍 Search name or mobile…"></div>
+        <div style="overflow:auto"><table>
+          <thead><tr><th>Customer</th><th>Mobile</th><th>PIN</th><th>Address</th><th>Orders</th><th>Total Spent</th><th>Joined</th><th></th></tr></thead>
+          <tbody id="custBody"></tbody>
+        </table></div>
+        <div class="empty hidden" id="custEmpty"><span class="big">👥</span>No customers yet.</div>
       </div>
     </section>
 
@@ -436,7 +451,7 @@ const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const inr = n => "₹" + Number(n || 0).toLocaleString("en-IN");
 
 let token = sessionStorage.getItem("sopAdminToken") || "";
-let orders = [], menu = [], settings = {};
+let orders = [], menu = [], settings = {}, customers = [];
 let soundOn = localStorage.getItem("sopAdminSound") !== "off";
 let knownOrderIds = new Set(), pollTimer = null, selectedPrep = {};
 
@@ -577,7 +592,7 @@ $("#logoutBtn").addEventListener("click", ()=>{
 
 /* ---------------- Data ---------------- */
 async function loadAll(){
-  await Promise.allSettled([loadOrders(false), loadMenu(), loadSettings()]);
+  await Promise.allSettled([loadOrders(false), loadMenu(), loadSettings(), loadCustomers()]);
   renderAll();
 }
 async function loadOrders(isPoll){
@@ -603,7 +618,35 @@ async function loadSettings(){
   try{ const j = await api("/admin/settings"); settings = j.settings || j; }
   catch(ex){ toast("Settings could not load: " + ex.message, true); }
 }
-function renderAll(){ renderKpis(); renderOrders(); renderMenu(); renderReports(); renderSettings(); }
+
+async function loadCustomers(){
+  try{ const j = await api("/admin/customers"); customers = j.customers || []; }
+  catch(ex){ toast("Customers could not load: " + ex.message, true); }
+}
+function renderCustomers(){
+  const q = ($("#custSearch").value || "").toLowerCase();
+  const list = customers.filter(c=>!q || (c.name||"").toLowerCase().includes(q) || (c.mobile||"").includes(q));
+  $("#custBody").innerHTML = list.map(c=>'<tr><td><b>'+esc(c.name||"—")+'</b></td><td>'+esc(c.mobile)+'</td>'+
+    '<td>••••</td><td>'+esc(c.address||c.detected_address||"—")+'</td><td>'+(c.orders||0)+'</td>'+
+    '<td>'+inr(c.total_spent||0)+'</td><td>'+(c.created_at?new Date(c.created_at).toLocaleDateString("en-IN"):"—")+'</td>'+
+    '<td><button class="btn btn-ghost" data-reset-pin="'+esc(c.mobile)+'">Reset PIN</button></td></tr>').join("");
+  $("#custEmpty").classList.toggle("hidden", list.length>0);
+}
+$("#custSearch").addEventListener("input", renderCustomers);
+$("#custBody").addEventListener("click", async e=>{
+  const btn = e.target.closest("[data-reset-pin]"); if(!btn) return;
+  const mobile = btn.dataset.resetPin;
+  const pin = prompt("New 4-digit PIN for " + mobile + ":");
+  if(pin === null) return;
+  if(!/^\d{4}$/.test(pin.trim())){ toast("PIN must be exactly 4 digits.", true); return; }
+  btn.disabled = true;
+  try{
+    await api("/admin/customers/" + encodeURIComponent(mobile) + "/reset-pin", {method:"POST", body:{pin:pin.trim()}});
+    toast("PIN reset for " + mobile + ". Tell the customer the new PIN.");
+  }catch(ex){ toast(ex.message, true); }
+  btn.disabled = false;
+});
+function renderAll(){ renderKpis(); renderOrders(); renderMenu(); renderCustomers(); renderReports(); renderSettings(); }
 
 /* ---------------- Orders board ---------------- */
 const COLUMNS = [
@@ -920,6 +963,7 @@ const TITLES = {
   dashboard:["Dashboard","Live order flow"],
   orders:["Live Orders","Accept, prepare, print KOT, deliver"],
   menu:["Menu","Prices and availability"],
+  customers:["Customers","Registered customer accounts"],
   reports:["Reports","Sales, top items and payments"],
   settings:["Settings","Store, payment and printer controls"]
 };
