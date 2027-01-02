@@ -3,7 +3,7 @@
  * --------------------------------------------------------------------
  * Secure admin backend for https://streetsofpunjabofficial.github.io/admin/
  *
- * Required KV binding : SOP_KV
+ * Required KV binding : ORDERS (existing binding -> sop-orders namespace)
  * Required secrets    : ADMIN_USERNAME, ADMIN_PASSWORD_HASH, SESSION_SECRET
  *   ADMIN_PASSWORD_HASH format: pbkdf2$<iterations>$<saltBase64>$<hashBase64>
  *
@@ -14,8 +14,11 @@
  *   console.log(`pbkdf2$210000$${salt.toString("base64")}$${hash.toString("base64")}`);
  * Then set secrets with:  wrangler secret put ADMIN_PASSWORD_HASH   (etc.)
  *
- * WARNING: Do NOT replace the existing sop-order-relay worker with this file
- * until its current code and stored data are backed up and migrated.
+ * IMPORTANT: This admin code is meant to be MERGED into the existing
+ * sop-order-relay worker (live on workers.dev, KV binding ORDERS ->
+ * sop-orders), preserving its current /order, /auth and /status behavior
+ * and all existing KV data. Do NOT deploy it as a separate replacement
+ * worker, and back up the existing code/data before merging.
  */
 
 const ALLOWED_ORIGIN = "https://streetsofpunjabofficial.github.io";
@@ -80,7 +83,7 @@ function timingSafeEqual(a, b) {
   return diff === 0;
 }
 async function kvGet(env, key, fallback) {
-  const v = await env.SOP_KV.get(key, "json");
+  const v = await env.ORDERS.get(key, "json");
   return v === null || v === undefined ? fallback : v;
 }
 async function getSettings(env) {
@@ -88,7 +91,7 @@ async function getSettings(env) {
 }
 async function getOrders(env) { return kvGet(env, "orders", []); }
 async function saveOrders(env, orders) {
-  await env.SOP_KV.put("orders", JSON.stringify(orders.slice(0, 1000)));
+  await env.ORDERS.put("orders", JSON.stringify(orders.slice(0, 1000)));
 }
 
 /* ---------------- auth ---------------- */
@@ -139,7 +142,7 @@ async function requireAdmin(request, env) {
 async function handleLogin(request, env) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const rlKey = "login_attempts:" + ip;
-  const attempts = Number(await env.SOP_KV.get(rlKey)) || 0;
+  const attempts = Number(await env.ORDERS.get(rlKey)) || 0;
   if (attempts >= LOGIN_MAX_ATTEMPTS)
     return json(request, { ok: false, error: "Too many login attempts. Please wait 15 minutes." }, 429);
 
@@ -149,11 +152,11 @@ async function handleLogin(request, env) {
   const userOk = timingSafeEqual(username, env.ADMIN_USERNAME || "");
   const passOk = await verifyPassword(password, env.ADMIN_PASSWORD_HASH);
   if (!userOk || !passOk) {
-    await env.SOP_KV.put(rlKey, String(attempts + 1),
+    await env.ORDERS.put(rlKey, String(attempts + 1),
       { expirationTtl: LOGIN_WINDOW_SECONDS });
     return json(request, { ok: false, error: "Incorrect username or password." }, 401);
   }
-  await env.SOP_KV.delete(rlKey);
+  await env.ORDERS.delete(rlKey);
   const token = await signToken(env, username);
   return json(request, { ok: true, token, expires_in: TOKEN_TTL_SECONDS });
 }
@@ -167,7 +170,7 @@ export default {
 
     if (method === "OPTIONS")
       return new Response(null, { status: 204, headers: corsHeaders(request) });
-    if (!env.SOP_KV)
+    if (!env.ORDERS)
       return json(request, { ok: false, error: "Server storage is not configured." }, 500);
 
     /* ---- public: order status (compatible with existing /status shape) ---- */
@@ -260,7 +263,7 @@ export default {
           price: Math.max(0, Number(m.price || 0)),
           available: m.available !== false,
         })).filter(m => m.name);
-        await env.SOP_KV.put("menu", JSON.stringify(menu));
+        await env.ORDERS.put("menu", JSON.stringify(menu));
         return json(request, { ok: true, menu });
       }
 
@@ -279,7 +282,7 @@ export default {
           printer_width: Number(incoming.printer_width) === 58 ? 58 : 80,
           razorpay_status: "coming_soon",
         };
-        await env.SOP_KV.put("settings", JSON.stringify(settings));
+        await env.ORDERS.put("settings", JSON.stringify(settings));
         return json(request, { ok: true, settings });
       }
 

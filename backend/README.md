@@ -14,35 +14,35 @@ The admin panel page lives at `admin/index.html` and is published at
 ## ⚠️ Before you deploy — back up first
 
 The live ordering backend today is the existing Cloudflare Worker
-`sop-order-relay` (`/order`, `/auth`, `/status`). **Do not replace that
-worker with `admin-worker.js` until its current code and stored data
-(orders, customer accounts) are backed up and migrated.** The safe path is:
+`sop-order-relay` on workers.dev (`/order`, `/auth`, `/status`), last
+updated 30 Dec 2026, with one binding: KV namespace binding **`ORDERS`**
+pointing to `sop-orders` (no D1/R2, no custom domain/routes).
 
-1. Back up the existing worker code and its KV/D1 data.
-2. Deploy `admin-worker.js` (same worker name only after backup, or a new
-   worker first for testing).
-3. Test admin login, then point the order page at the new backend.
+**The admin code in `admin-worker.js` is meant to be merged into this
+existing worker** — preserving its current `/order`, `/auth` and `/status`
+behavior and all existing KV data — **not deployed as a separate
+replacement worker.** The safe path is:
+
+1. Back up the existing worker code and its `sop-orders` KV data.
+2. Merge the admin routes (`/admin/*`) and security helpers from
+   `admin-worker.js` into the existing worker code, keeping the existing
+   customer `/auth` logic and order storage shape intact.
+3. Add the admin secrets (below), deploy the merged worker, and test admin
+   login plus a customer status check.
 4. Keep ordering paused until Razorpay payment is live and verified.
 
-## 1. Create the KV namespace
+## 1. KV namespace — already exists, keep it
 
-In Cloudflare Dashboard → **Workers & Pages → KV**, create a namespace
-(for example `sop-admin-kv`), then bind it to the worker with the exact
-binding name:
+The existing worker already has the binding you need:
 
 ```
-SOP_KV
+Binding name : ORDERS
+Namespace    : sop-orders
 ```
 
-With Wrangler, add to `wrangler.toml`:
-
-```toml
-[[kv_namespaces]]
-binding = "SOP_KV"
-id = "<your-kv-namespace-id>"
-```
-
-Orders, menu and settings are stored in this namespace. Settings default
+Do not create a new namespace or rename the binding. The merged admin code
+uses `env.ORDERS` for orders, menu, settings and login rate-limiting, in
+the same namespace as the existing order data. Settings default
 to `ordering_paused: true` and `prepaid_only: true`, so no customer order
 is accepted until payment is ready and the admin unpauses ordering.
 
@@ -69,15 +69,19 @@ wrangler secret put SESSION_SECRET
 Or set them in Cloudflare Dashboard → your worker → **Settings →
 Variables and Secrets**.
 
-## 3. Deploy the worker
+## 3. Deploy the merged worker
+
+After merging (step above) and setting the secrets, deploy the existing
+`sop-order-relay` worker — for example from the Cloudflare dashboard code
+editor, or with Wrangler from the merged code folder:
 
 ```bash
-wrangler deploy backend/admin-worker.js
+wrangler deploy
 ```
 
 The admin page already talks to
-`https://sop-order-relay.sudhanshubeherah14.workers.dev`. If you deploy to
-a different worker URL, update `API_BASE` in `admin/index.html`.
+`https://sop-order-relay.sudhanshubeherah14.workers.dev`, so no page change
+is needed when the merged code goes live on the same worker.
 
 ## 4. How admin login then works
 
