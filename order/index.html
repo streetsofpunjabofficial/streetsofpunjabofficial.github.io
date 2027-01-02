@@ -98,12 +98,13 @@ footer{text-align:center;padding:2rem 1rem 6rem;color:#e9dcc0}
   </div>
 </div>
 <div class="phulkari"></div>
+<div style="background:#5c1220;color:#fff8ec;text-align:center;padding:.9rem 1rem;font-weight:700;border-bottom:2px solid #e8a317">⏸️ Online ordering is paused — UPI payment via Razorpay is coming soon.<br><span style="font-weight:500">Menu dekh sakte hain. Order jald hi sirf prepaid UPI payment ke saath khulega. Enquiry: <a href="tel:+919885500013" style="color:#f2c14e">98855 00013</a></span></div>
 <nav class="cats" id="cats"></nav>
 <main id="menu"></main>
 <p class="note">+ Taxes will be applicable · Order once placed will take minimum 15 to 20 minutes · Soft drinks &amp; water bottle as per MRP</p>
 <footer>Streets of Punjab · 1-8-215/39, PG Road, Beside SBI Bank, Secunderabad 500003<br>Call: <a href="tel:+919885500013">98855 00013</a> · <a href="tel:+919885500012">98855 00012</a></footer>
 
-<div id="cartbar"><span><b id="cartCount"></b><br><span id="cartTotal"></span></span><button onclick="openCheckout()">Checkout →</button></div>
+<div id="cartbar"><span><b id="cartCount"></b><br><span id="cartTotal"></span></span><button disabled style="opacity:.55;cursor:not-allowed">Ordering Paused</button></div>
 
 <dialog id="checkout"><div class="sheet">
   <button class="close" onclick="document.getElementById('checkout').close()">✕</button>
@@ -126,14 +127,14 @@ footer{text-align:center;padding:2rem 1rem 6rem;color:#e9dcc0}
   <label>Note (optional)<input id="fNote" placeholder="Less spicy, extra chutney..."></label>
   <div style="border:2px solid #d4a017;border-radius:12px;padding:.8rem;margin:.6rem 0;background:rgba(212,160,23,.08)">
     <b>Payment Method</b><br>
-    <label style="display:block;margin-top:.5rem"><input type="radio" name="payMethod" value="Cash on Delivery" checked> 💵 <b>Cash on Delivery</b> — pay cash when your order arrives</label>
-    <label style="display:block;margin-top:.4rem;opacity:.55"><input type="radio" name="payMethod" value="Online" disabled> Pay Online (Razorpay) — Coming Soon</label>
+    <label style="display:block;margin-top:.5rem;opacity:.75"><input type="radio" name="payMethod" value="Online" disabled> Pay Online via UPI (Razorpay) — <b>Coming Soon</b></label>
+    <p class="small">Online ordering is paused until payment setup is complete. Orders will open only with prepaid UPI payment — payment ke baad hi order receive hoga.</p>
   </div>
   <div class="pay">
     <button id="rzpBtn" disabled>Pay Online (Razorpay) — Coming Soon</button>
-    <button id="waBtn" onclick="orderWhatsApp()">✅ Place Order</button>
+    <button id="waBtn" disabled style="opacity:.55;cursor:not-allowed">⏸️ Ordering Paused — Coming Soon</button>
   </div>
-  <p class="small">Tap Place Order — your order will reach the restaurant automatically and live status will show here. No WhatsApp needed.</p>
+  <p class="small">Online ordering is paused. UPI payment via Razorpay is coming soon — order tabhi khulega jab payment system ready hoga.</p>
 </div></dialog>
 
 <script>
@@ -149,7 +150,7 @@ const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,'-');
 MENU.forEach((it,idx)=>{
   const d=document.createElement('div'); d.className='item'; d.id='item-'+idx;
   d.innerHTML='<span class="veg"></span><h3>'+it.name+'</h3><div class="row"><span class="price">₹'+it.price+'</span>'+
-    '<button class="add" onclick="chg('+idx+',1)">ADD +</button>'+
+    '<button class="add" disabled style="opacity:.55;cursor:not-allowed">Coming Soon</button>'+
     '<span class="qty"><button onclick="chg('+idx+',-1)">−</button><span id="q-'+idx+'">0</span><button onclick="chg('+idx+',1)">+</button></span></div>';
   document.querySelector('#'+slug(it.cat)+' .grid').appendChild(d);
 });
@@ -183,6 +184,7 @@ function openCheckout(){
   document.getElementById('checkout').showModal();
 }
 function orderWhatsApp(){
+  alert('Online ordering is paused. UPI payment via Razorpay is coming soon.');return;
   const name=document.getElementById('fName').value.trim();
   const phone=document.getElementById('fPhone').value.trim();
   const addr=document.getElementById('fAddr').value.trim();
@@ -456,6 +458,7 @@ openCheckout = function(){
   if(mode==='Delivery') initLocMap();
 };
 orderWhatsApp = async function(){
+  alert('Online ordering is paused. UPI payment via Razorpay is coming soon.');return;
   const name=document.getElementById('fName').value.trim();
   const phone=document.getElementById('fPhone').value.trim();
   const addr=document.getElementById('fAddr').value.trim();
@@ -513,7 +516,7 @@ orderWhatsApp = async function(){
 };
 document.addEventListener('DOMContentLoaded',()=>{
   const n=document.querySelector('.note');
-  if(n) n.textContent='5% GST applicable · Delivery charge distance ke hisaab se: 2 km tak ₹49 · 5 km tak ₹65 · 8 km tak ₹85 · 12 km tak ₹105 (exact location pin se auto distance) · Order takes minimum 15 to 20 minutes · Soft drinks & water bottle as per MRP';
+  if(n) n.textContent='⏸️ Online ordering is paused — UPI payment via Razorpay is coming soon. Order sirf prepaid payment ke saath khulega.';
 });
 </script>
 
