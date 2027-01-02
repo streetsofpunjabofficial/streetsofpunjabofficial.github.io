@@ -98,7 +98,7 @@ footer{text-align:center;padding:2rem 1rem 6rem;color:#e9dcc0}
   </div>
 </div>
 <div class="phulkari"></div>
-<div style="background:#5c1220;color:#fff8ec;text-align:center;padding:.9rem 1rem;font-weight:700;border-bottom:2px solid #e8a317">💳 Online payment via Razorpay — Coming Soon<br><span style="font-weight:500">Items add karke cart bana sakte hain. Order sirf online payment ke baad hi place hoga — Cash on Delivery available nahi hai. Enquiry: <a href="tel:+919885500013" style="color:#f2c14e">98855 00013</a></span></div>
+<div style="background:#5c1220;color:#fff8ec;text-align:center;padding:.9rem 1rem;font-weight:700;border-bottom:2px solid #e8a317">🛵 Cash on Delivery available hai · 💳 Razorpay online payment — Coming Soon<br><span style="font-weight:500">Items add karo, login karke checkout karo, order seedha restaurant ko jayega. Enquiry: <a href="tel:+919885500013" style="color:#f2c14e">98855 00013</a></span></div>
 <nav class="cats" id="cats"></nav>
 <main id="menu"></main>
 <p class="note">+ Taxes will be applicable · Order once placed will take minimum 15 to 20 minutes · Soft drinks &amp; water bottle as per MRP</p>
@@ -127,13 +127,14 @@ footer{text-align:center;padding:2rem 1rem 6rem;color:#e9dcc0}
   <label>Note (optional)<input id="fNote" placeholder="Less spicy, extra chutney..."></label>
   <div style="border:2px solid #d4a017;border-radius:12px;padding:.8rem;margin:.6rem 0;background:rgba(212,160,23,.08)">
     <b>Payment Method</b><br>
+    <label style="display:block;margin-top:.5rem"><input type="radio" name="payMethod" value="COD" checked> 💵 Cash on Delivery — khana milne par cash do</label>
     <label style="display:block;margin-top:.5rem;opacity:.75"><input type="radio" name="payMethod" value="Online" disabled> Pay Online via UPI (Razorpay) — <b>Coming Soon</b></label>
-    <p class="small">Cash on Delivery available nahi hai. Razorpay online payment jald aa raha hai — payment complete hote hi order seedha restaurant ko milega.</p>
+    <p class="small">Abhi Cash on Delivery chal raha hai. Razorpay online payment jald aa raha hai.</p>
   </div>
   <div class="pay">
-    <button id="rzpBtn" disabled style="opacity:.65;cursor:not-allowed">💳 Pay &amp; Place Order (Razorpay) — Coming Soon</button>
+    <button id="rzpBtn" onclick="placeOrderAfterPayment('COD')">✅ Place Order — Cash on Delivery</button>
   </div>
-  <p class="small">Payment ke bina order place nahi hoga. Payment hote hi order seedha hamare system mein aayega aur restaurant mein ring bajegi.</p>
+  <p class="small">Order seedha hamare system mein aayega aur restaurant mein ring bajegi. WhatsApp par nahi jayega.</p>
 </div></dialog>
 
 <script>
@@ -419,6 +420,12 @@ document.getElementById('locSearch').addEventListener('keydown',function(e){
 });
 const _openCheckout = openCheckout;
 openCheckout = function(){
+  if(typeof sopUser==='undefined' || !sopUser){
+    window._pendingCheckout = true;
+    alert('Pehle Login / Sign Up karo, phir checkout khulega.');
+    if(typeof sopOpenAccount==='function') sopOpenAccount();
+    return;
+  }
   _openCheckout();
   document.getElementById('locWrap').style.display = mode==='Delivery' ? 'block' : 'none';
   renderBill();
@@ -426,7 +433,7 @@ openCheckout = function(){
 };
 /* Direct order: called ONLY after Razorpay payment succeeds. No WhatsApp, no COD. */
 window.placeOrderAfterPayment = async function(paymentId){
-  if(!paymentId){ alert('Online payment (Razorpay) is coming soon. Payment ke bina order place nahi hoga.'); return; }
+  if(!paymentId){ alert('Online payment (Razorpay) is coming soon.'); return; }
   const name=document.getElementById('fName').value.trim();
   const phone=document.getElementById('fPhone').value.trim();
   const addr=document.getElementById('fAddr').value.trim();
@@ -454,7 +461,7 @@ window.placeOrderAfterPayment = async function(paymentId){
       customer_name:name, customer_mobile:phone, house_flat_landmark:addr,
       detected_address:(mode==='Delivery'?pinAddr:''), pin_lat:(mode==='Delivery'?pinLatLng.lat.toFixed(6):''),
       pin_lng:(mode==='Delivery'?pinLatLng.lng.toFixed(6):''),
-      distance_km:(mode==='Delivery'?b.km.toFixed(1):''), note:note, payment_method:'Razorpay Online', payment_id:paymentId, payment_status:'paid',
+      distance_km:(mode==='Delivery'?b.km.toFixed(1):''), note:note, payment_method:(paymentId==='COD'?'Cash on Delivery':'Razorpay Online'), payment_id:(paymentId==='COD'?'':paymentId), payment_status:(paymentId==='COD'?'unpaid':'paid'),
       maps_pin:(mode==='Delivery'?'https://www.google.com/maps?q='+pinLatLng.lat.toFixed(6)+','+pinLatLng.lng.toFixed(6):'')};
     const resp=await fetch('https://sop-order-relay.sudhanshubeherah14.workers.dev/order',{method:'POST',keepalive:true,
       headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
@@ -467,7 +474,7 @@ window.placeOrderAfterPayment = async function(paymentId){
 };
 document.addEventListener('DOMContentLoaded',()=>{
   const n=document.querySelector('.note');
-  if(n) n.textContent='💳 Online payment via Razorpay — Coming Soon. Order sirf payment ke baad hi place hoga.';
+  if(n) n.textContent='🛵 Cash on Delivery available hai · Razorpay online payment jald aa raha hai.';
 });
 </script>
 
@@ -587,8 +594,15 @@ async function sopAuth(action){
     if(!j.ok){ err.textContent=j.error||'Something went wrong. Please try again.'; return; }
     sopUser=Object.assign({},j.user,{pin:pin});
     localStorage.setItem('sopUser',JSON.stringify(sopUser));
-    sopApplyUser(); sopOpenAccount();
-    if(j.orders) sopRenderOrders(j.orders);
+    sopApplyUser();
+    if(window._pendingCheckout){
+      window._pendingCheckout=false;
+      document.getElementById('sopAccount').close();
+      openCheckout();
+    } else {
+      sopOpenAccount();
+      if(j.orders) sopRenderOrders(j.orders);
+    }
   }catch(e){ err.textContent='Network error. Please check your internet and try again.'; }
 }
 async function sopLoadOrders(){
