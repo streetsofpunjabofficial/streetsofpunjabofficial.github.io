@@ -319,7 +319,7 @@ tr:hover td{background:rgba(253,240,208,.5)}
 
   <main class="main">
     <div class="topbar">
-      <h1 id="pageTitle">Dashboard<small id="pageSub">Today at a glance</small></h1>
+      <h1 id="pageTitle">Dashboard<small id="pageSub">Live order flow</small></h1>
       <span class="pill" id="storePill"><span class="dot"></span><span id="storePillText">Ordering Paused</span></span>
       <button class="icon-btn" id="soundBtn" title="Toggle new-order sound alert">🔔 Sound On</button>
       <button class="icon-btn" id="refreshBtn">↻ Refresh</button>
@@ -328,15 +328,9 @@ tr:hover td{background:rgba(253,240,208,.5)}
 
     <!-- Dashboard -->
     <section class="view active" id="view-dashboard">
-      <div class="kpis">
-        <div class="kpi"><small>Today's Orders</small><div class="num" id="kpiOrders">0</div><div class="hint" id="kpiOrdersHint">All channels, website orders</div></div>
-        <div class="kpi green"><small>Today's Revenue</small><div class="num" id="kpiRevenue">₹0</div><div class="hint">Completed + in-progress orders</div></div>
-        <div class="kpi maroon"><small>Pending Orders</small><div class="num" id="kpiPending">0</div><div class="hint">Waiting for acceptance</div></div>
-        <div class="kpi"><small>Avg Prep Time</small><div class="num" id="kpiPrep">—</div><div class="hint">Accepted orders, minutes</div></div>
-      </div>
       <div class="panel">
-        <h2>Live Order Board</h2>
-        <p class="sub">New orders appear here automatically. Accept an order, print the KOT, and move it through the kitchen.</p>
+        <h2>Live Order Flow</h2>
+        <p class="sub">Live Orders → Preparing → Ready → Pickup / Out for Delivery → Delivered (Reports). Orders move automatically as you update them.</p>
         <div class="board" id="boardDash"></div>
       </div>
     </section>
@@ -370,6 +364,12 @@ tr:hover td{background:rgba(253,240,208,.5)}
 
     <!-- Reports -->
     <section class="view" id="view-reports">
+      <div class="kpis">
+        <div class="kpi"><small>Today's Orders</small><div class="num" id="kpiOrders">0</div><div class="hint" id="kpiOrdersHint">All channels, website orders</div></div>
+        <div class="kpi green"><small>Today's Revenue</small><div class="num" id="kpiRevenue">₹0</div><div class="hint">Completed + in-progress orders</div></div>
+        <div class="kpi maroon"><small>Pending Orders</small><div class="num" id="kpiPending">0</div><div class="hint">Waiting for acceptance</div></div>
+        <div class="kpi"><small>Avg Prep Time</small><div class="num" id="kpiPrep">—</div><div class="hint">Accepted orders, minutes</div></div>
+      </div>
       <div class="grid2">
         <div class="panel"><h2>Sales — Last 7 Days</h2><p class="sub">Website order revenue per day.</p><div class="bars" id="salesBars"></div></div>
         <div class="panel"><h2>Top Items</h2><p class="sub">Most ordered dishes.</p><div id="topItems"></div></div>
@@ -607,10 +607,10 @@ function renderAll(){ renderKpis(); renderOrders(); renderMenu(); renderReports(
 
 /* ---------------- Orders board ---------------- */
 const COLUMNS = [
-  {key:"new",  title:"🆕 New Orders", cls:"col-new",  match:o=>o.status==="pending"},
+  {key:"live", title:"🔴 Live Orders", cls:"col-new", match:o=>o.status==="pending"},
   {key:"prep", title:"👨‍🍳 Preparing", cls:"col-prep", match:o=>["accepted","preparing"].includes(o.status)},
-  {key:"ready",title:"✅ Ready / On the Way", cls:"col-ready", match:o=>["ready","rider_booked","out_for_delivery"].includes(o.status)},
-  {key:"done", title:"🎉 Completed", cls:"col-done", match:o=>["delivered","completed","rejected","cancelled"].includes(o.status)}
+  {key:"ready",title:"✅ Ready", cls:"col-ready", match:o=>o.status==="ready"},
+  {key:"pickup",title:"🛵 Pickup / Out for Delivery", cls:"col-done", match:o=>["rider_booked","out_for_delivery"].includes(o.status)}
 ];
 function statusTag(o){
   const map = {pending:["⏳ New",""],accepted:["✅ Accepted","green"],preparing:["👨‍🍳 Preparing",""],
@@ -640,12 +640,12 @@ function actionButtons(o){
            '<button class="btn btn-ghost" data-act="kot">🖨️ Reprint KOT</button></div>');
   } else if(o.status === "ready"){
     b.push(o.type === "Delivery"
-      ? '<div class="actions"><button class="btn btn-gold" data-act="out_for_delivery">🛵 Out for Delivery</button>' +
+      ? '<div class="actions"><button class="btn btn-gold" data-act="out_for_delivery">🛵 Pickup — Out for Delivery</button>' +
         '<button class="btn btn-ghost" data-act="kot">🖨️ Reprint KOT</button></div>'
-      : '<div class="actions"><button class="btn btn-green" data-act="completed">🎉 Picked Up — Complete</button>' +
+      : '<div class="actions"><button class="btn btn-green" data-act="delivered">🎉 Picked Up — Complete</button>' +
         '<button class="btn btn-ghost" data-act="kot">🖨️ Reprint KOT</button></div>');
   } else if(["rider_booked","out_for_delivery"].includes(o.status)){
-    b.push('<div class="actions"><button class="btn btn-green" data-act="delivered">🎉 Delivered</button>' +
+    b.push('<div class="actions"><button class="btn btn-green" data-act="delivered">🎉 Mark Delivered</button>' +
            '<button class="btn btn-ghost" data-act="kot">🖨️ Reprint KOT</button></div>');
   } else {
     b.push('<div class="actions"><button class="btn btn-ghost" data-act="kot">🖨️ Reprint KOT</button></div>');
@@ -917,7 +917,7 @@ $("#saveSettingsBtn").addEventListener("click", async e=>{
 
 /* ---------------- Navigation / topbar ---------------- */
 const TITLES = {
-  dashboard:["Dashboard","Today at a glance"],
+  dashboard:["Dashboard","Live order flow"],
   orders:["Live Orders","Accept, prepare, print KOT, deliver"],
   menu:["Menu","Prices and availability"],
   reports:["Reports","Sales, top items and payments"],
