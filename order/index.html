@@ -91,14 +91,14 @@ footer{text-align:center;padding:2rem 1rem 6rem;color:#e9dcc0}
 </header>
 <div class="hero">
   <h1>Order <em>Online</em></h1>
-  <p>Punjabi Aagey Oye! Khao, Piyo, Aish Karo, Mitro — 100% Pure Veg · Open Daily 12 PM – 11:30 PM</p>
+  <p>Eat, Drink and Enjoy, Friends — 100% Pure Veg · Open Daily 12 PM – 11:30 PM</p>
   <div class="toggle" role="tablist">
     <button id="tDelivery" class="on" onclick="setMode('Delivery')">🛵 Delivery</button>
     <button id="tPickup" onclick="setMode('Pickup')">🛍️ Pickup</button>
   </div>
 </div>
 <div class="phulkari"></div>
-<div style="background:#5c1220;color:#fff8ec;text-align:center;padding:.9rem 1rem;font-weight:700;border-bottom:2px solid #e8a317">🛵 Cash on Delivery available hai · 💳 Razorpay online payment — Coming Soon<br><span style="font-weight:500">Items add karo, login karke checkout karo, order seedha restaurant ko jayega. Enquiry: <a href="tel:+919885500013" style="color:#f2c14e">98855 00013</a></span></div>
+<div style="background:#5c1220;color:#fff8ec;text-align:center;padding:.9rem 1rem;font-weight:700;border-bottom:2px solid #e8a317">🛵 Cash on Delivery available · 💳 Razorpay online payment — Coming Soon<br><span style="font-weight:500">Add items, log in and check out — your order goes straight to the restaurant. Enquiry: <a href="tel:+919885500013" style="color:#f2c14e">98855 00013</a></span></div>
 <nav class="cats" id="cats"></nav>
 <main id="menu"></main>
 <p class="note">+ Taxes will be applicable · Order once placed will take minimum 15 to 20 minutes · Soft drinks &amp; water bottle as per MRP</p>
@@ -120,21 +120,21 @@ footer{text-align:center;padding:2rem 1rem 6rem;color:#e9dcc0}
     <div id="locResults"></div>
     <div class="mapbox"><div id="locMap"></div><div class="centerpin">📍</div><div class="pindot"></div></div>
     <button type="button" id="locLockBtn" onclick="togglePinLock()" style="display:none;width:100%;margin-top:.5rem;padding:.8rem;border-radius:999px;border:0;background:#14532d;color:#fff8e7;font:inherit;font-weight:800;cursor:pointer">🔒 Confirm This Location</button>
-    <div id="locStatus" class="locstatus">⚠️ Pin abhi set nahi hai. “Use My Current Location” dabao, area search karo, ya map ghuma kar pin apne ghar par set karo.</div>
+    <div id="locStatus" class="locstatus">⚠️ Pin not set yet. Tap “Use My Current Location”, search your area, or move the map to place the pin on your home.</div>
     <p class="locprivacy">🔒 Your location is sent only with your order, for delivery.</p>
   </div>
-  <label id="addrWrap">House / Flat / Floor / Landmark<textarea id="fAddr" rows="3" placeholder="House / flat no., floor, building, paas ka landmark"></textarea></label>
+  <label id="addrWrap">House / Flat / Floor / Landmark<textarea id="fAddr" rows="3" placeholder="House / flat no., floor, building, nearby landmark"></textarea></label>
   <label>Note (optional)<input id="fNote" placeholder="Less spicy, extra chutney..."></label>
   <div style="border:2px solid #d4a017;border-radius:12px;padding:.8rem;margin:.6rem 0;background:rgba(212,160,23,.08)">
     <b>Payment Method</b><br>
-    <label style="display:block;margin-top:.5rem"><input type="radio" name="payMethod" value="COD" checked> 💵 Cash on Delivery — khana milne par cash do</label>
+    <label style="display:block;margin-top:.5rem"><input type="radio" name="payMethod" value="COD" checked> 💵 Cash on Delivery — pay cash when your food arrives</label>
     <label style="display:block;margin-top:.5rem;opacity:.75"><input type="radio" name="payMethod" value="Online" disabled> Pay Online via UPI (Razorpay) — <b>Coming Soon</b></label>
-    <p class="small">Abhi Cash on Delivery chal raha hai. Razorpay online payment jald aa raha hai.</p>
+    <p class="small">Cash on Delivery is available right now. Razorpay online payment is coming soon.</p>
   </div>
   <div class="pay">
     <button id="rzpBtn" onclick="placeOrderAfterPayment('COD')">✅ Place Order — Cash on Delivery</button>
   </div>
-  <p class="small">Order seedha hamare system mein aayega aur restaurant mein ring bajegi. WhatsApp par nahi jayega.</p>
+  <p class="small">Your order goes straight into our system and rings at the restaurant.</p>
 </div></dialog>
 
 <script>
@@ -272,9 +272,9 @@ function renderBill(){
   h+='<div class="line"><span>Subtotal</span><span>₹'+b.sub+'</span></div>';
   h+='<div class="line"><span>Tax (5% GST)</span><span>₹'+b.tax+'</span></div>';
   if(mode==='Delivery'){
-    if(b.outOfRange) h+='<div class="line"><span>Delivery — ❌ 12 km se zyada door hai, delivery available nahi (Pickup available hai)</span><span>—</span></div>';
-    else if(b.pending && !pinSet) h+='<div class="line"><span>Delivery — 📍 location pin karo, charge distance se lagega</span><span>—</span></div>';
-    else if(b.pending) h+='<div class="line"><span>Delivery — distance calculate ho raha hai…</span><span>—</span></div>';
+    if(b.outOfRange) h+='<div class="line"><span>Delivery — ❌ More than 12 km away, delivery not available (Pickup is available)</span><span>—</span></div>';
+    else if(b.pending && !pinSet) h+='<div class="line"><span>Delivery — 📍 set your location pin, charge is based on distance</span><span>—</span></div>';
+    else if(b.pending) h+='<div class="line"><span>Delivery — calculating distance…</span><span>—</span></div>';
     else h+='<div class="line"><span>Delivery 🛵 ('+b.km.toFixed(1)+' km'+(pinKmApprox?' approx':'')+')</span><span>₹'+b.delivery+'</span></div>';
   }
   h+='<div class="line total"><span>Grand Total ('+mode+(b.pending?' + delivery':'')+')</span><span>₹'+b.grand+'</span></div>';
@@ -286,18 +286,18 @@ function updateLocStatus(msg){
   if(msg){ el.className='locstatus'; el.textContent=msg; return; }
   if(!pinSet){
     el.className='locstatus';
-    el.textContent='⚠️ Pin abhi set nahi hai. “Use My Current Location” dabao, area search karo, ya map ghuma kar pin apne ghar par set karo.';
+    el.textContent='⚠️ Pin not set yet. Tap “Use My Current Location”, search your area, or move the map to place the pin on your home.';
     return;
   }
   const b=bill();
-  let h= pinLocked ? '🔒 <b>Location locked</b> — scroll karne se pin nahi hilega. Badalna ho to Change Location dabao.' : '✅ <b>Location set hai</b> — sahi jagah par hai to Confirm This Location dabao, phir pin lock ho jayega.';
+  let h= pinLocked ? '🔒 <b>Location locked</b> — scrolling will not move the pin. Tap Change Location to edit.' : '✅ <b>Location set</b> — if it is correct, tap Confirm This Location to lock the pin.';
   if(pinAddr) h+='<br>'+escHtml(pinAddr);
   h+='<br>Pin: '+pinLatLng.lat.toFixed(6)+', '+pinLatLng.lng.toFixed(6);
   if(pinKm!==null){
-    h+='<br>Restaurant se distance: <b>'+(Math.round(pinKm*10)/10).toFixed(1)+' km</b>'+(pinKmApprox?' (approx)':'');
-    if(b.outOfRange) h+=' · ❌ <b>12 km se zyada door — delivery available nahi hai.</b> Pickup choose karo ya restaurant ko call karo: 98855 00013';
+    h+='<br>Distance from restaurant: <b>'+(Math.round(pinKm*10)/10).toFixed(1)+' km</b>'+(pinKmApprox?' (approx)':'');
+    if(b.outOfRange) h+=' · ❌ <b>More than 12 km away — delivery not available.</b> Choose Pickup or call the restaurant: 98855 00013';
     else if(mode==='Delivery') h+=' · Delivery charge <b>₹'+b.delivery+'</b>';
-  } else h+='<br>Distance calculate ho raha hai…';
+  } else h+='<br>Calculating distance…';
   el.className='locstatus ok'; el.innerHTML=h;
 }
 function confirmPin(latlng){
@@ -350,7 +350,7 @@ async function updatePinDetails(){
 }
 function initLocMap(){
   if(locMap){ setTimeout(function(){locMap.invalidateSize()},80); setTimeout(function(){locMap.invalidateSize()},350); return; }
-  if(!window.L){ updateLocStatus('⚠️ Map load nahi ho paya (internet check karo). “Use My Current Location” se phir bhi exact pin set ho jayega.'); return; }
+  if(!window.L){ updateLocStatus('⚠️ Map could not load (check your internet). You can still set the exact pin with “Use My Current Location”.'); return; }
   locMap=L.map('locMap',{zoomControl:true,scrollWheelZoom:false}).setView([pinLatLng.lat,pinLatLng.lng], pinSet?17:16);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
     maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
@@ -369,10 +369,10 @@ function initLocMap(){
 function useMyLocation(){
   const btn=document.getElementById('locBtn');
   if(!navigator.geolocation){
-    updateLocStatus('⚠️ Is browser me GPS location available nahi hai. Map ghuma kar ya area search karke pin apne ghar par set karo.');
+    updateLocStatus('⚠️ GPS location is not available in this browser. Move the map or search your area to place the pin on your home.');
     return;
   }
-  btn.disabled=true; btn.textContent='◎ Location mil rahi hai…';
+  btn.disabled=true; btn.textContent='◎ Getting your location…';
   navigator.geolocation.getCurrentPosition(function(pos){
     btn.disabled=false; btn.textContent='◎ Use My Current Location';
     const ll={lat:pos.coords.latitude, lng:pos.coords.longitude};
@@ -386,8 +386,8 @@ function useMyLocation(){
   },function(err){
     btn.disabled=false; btn.textContent='◎ Use My Current Location';
     const m = err && err.code===1
-      ? '⚠️ Location permission band hai. Browser me location allow karo, ya map ghuma kar / area search karke pin apne ghar par set karo.'
-      : '⚠️ GPS location nahi mili. Map ghuma kar ya area search karke pin apne ghar par set karo.';
+      ? '⚠️ Location permission is off. Allow location in your browser, or move the map / search your area to place the pin on your home.'
+      : '⚠️ GPS location not found. Move the map or search your area to place the pin on your home.';
     updateLocStatus(m);
   },{enableHighAccuracy:true, timeout:15000, maximumAge:0});
 }
@@ -400,7 +400,7 @@ async function searchArea(){
   try{
     const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&addressdetails=1&viewbox=78.30,17.60,78.65,17.30&bounded=0&q='+encodeURIComponent(q);
     const r=await fetch(url); const j=await r.json();
-    if(!j || !j.length){ box.innerHTML='<div class="locstatus">Area nahi mila — naam thoda alag likh kar try karo, ya map ghuma kar pin set karo.</div>'; return; }
+    if(!j || !j.length){ box.innerHTML='<div class="locstatus">Area not found — try a slightly different name, or move the map to set the pin.</div>'; return; }
     j.forEach(function(it){
       const b=document.createElement('button'); b.type='button'; b.textContent='📍 '+it.display_name;
       b.onclick=function(){
@@ -412,7 +412,7 @@ async function searchArea(){
       box.appendChild(b);
     });
   }catch(e){
-    box.innerHTML='<div class="locstatus">⚠️ Search nahi ho paya (internet check karo). Map ghuma kar pin set karo ya “Use My Current Location” dabao.</div>';
+    box.innerHTML='<div class="locstatus">⚠️ Search failed (check your internet). Move the map to set the pin, or tap “Use My Current Location”.</div>';
   }finally{ btn.disabled=false; btn.textContent='Search'; }
 }
 document.getElementById('locSearch').addEventListener('keydown',function(e){
@@ -422,7 +422,7 @@ const _openCheckout = openCheckout;
 openCheckout = function(){
   if(typeof sopUser==='undefined' || !sopUser){
     window._pendingCheckout = true;
-    alert('Pehle Login / Sign Up karo, phir checkout khulega.');
+    alert('Please log in or sign up first, then checkout will open.');
     if(typeof sopOpenAccount==='function') sopOpenAccount();
     return;
   }
@@ -441,14 +441,14 @@ window.placeOrderAfterPayment = async function(paymentId){
   if(!name||phone.replace(/\D/g,'').length<10){alert('Please enter your name and 10-digit mobile number.');return}
   if(mode==='Delivery'&&!addr){alert('Please enter House / Flat / Floor / Landmark.');return}
   if(mode==='Delivery'&&!pinSet){
-    alert('📍 Pehle apni exact location pin karo — “Use My Current Location” dabao ya map ghuma kar pin apne ghar ke upar set karo. Isse delivery wala seedha aapke ghar ke saamne pahunchega.');
+    alert('📍 Please set your exact location pin first — tap “Use My Current Location” or move the map so the pin is right over your home. This helps the rider reach your door.');
     document.getElementById('locWrap').scrollIntoView({behavior:'smooth',block:'center'});
     return;
   }
   if(mode==='Delivery'&&pinKm===null){ await updatePinDetails(); }
   const b=bill();
   if(mode==='Delivery'&&b.outOfRange){
-    alert('❌ Aapki location restaurant se 12 km se zyada door hai — itni door delivery available nahi hai. Pickup choose karo, ya call karo: 98855 00013');
+    alert('❌ Your location is more than 12 km from the restaurant — delivery is not available that far. Please choose Pickup, or call: 98855 00013');
     return;
   }
 
@@ -474,7 +474,7 @@ window.placeOrderAfterPayment = async function(paymentId){
 };
 document.addEventListener('DOMContentLoaded',()=>{
   const n=document.querySelector('.note');
-  if(n) n.textContent='🛵 Cash on Delivery available hai · Razorpay online payment jald aa raha hai.';
+  if(n) n.textContent='🛵 Cash on Delivery available · Razorpay online payment coming soon.';
 });
 </script>
 
@@ -682,5 +682,26 @@ document.addEventListener('DOMContentLoaded',function(){
 });
 </script>
 
+<div id="storeClosed" style="display:none;position:fixed;inset:0;z-index:2000;background:rgba(10,15,10,.88);color:#fff8ec;text-align:center;padding:2rem 1.2rem">
+  <div style="max-width:30rem;margin:18vh auto 0;background:#160408;border:2px solid #d4a017;border-radius:20px;padding:2rem 1.5rem">
+    <div style="font-size:3rem">🌙</div>
+    <h2 style="margin:.5rem 0">Sorry, we are closed right now</h2>
+    <p>Online ordering is currently off. We open daily 12:00 PM – 11:30 PM.</p>
+    <p style="margin-top:.8rem">For help, call <a href="tel:+919885500013" style="color:#f2c14e;font-weight:800">98855 00013</a></p>
+  </div>
+</div>
+<script>
+(function(){
+  function checkStore(){
+    fetch('https://sop-order-relay.sudhanshubeherah14.workers.dev/store-status')
+      .then(function(r){return r.json()})
+      .then(function(j){
+        var closed = j && j.ok && j.accepting===false;
+        document.getElementById('storeClosed').style.display = closed ? 'block' : 'none';
+      }).catch(function(){});
+  }
+  checkStore(); setInterval(checkStore, 20000);
+})();
+</script>
 </body>
 </html>
