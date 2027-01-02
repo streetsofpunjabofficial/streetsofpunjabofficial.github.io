@@ -68,8 +68,6 @@ button{cursor:pointer}
 .login-btn{width:100%;font-size:1.05rem;padding:.95rem}
 .protected{margin-top:1.2rem;text-align:center;color:var(--muted);font-size:.85rem;line-height:1.5}
 .protected b{color:var(--maroon)}
-.preview-link{display:block;text-align:center;margin-top:.9rem;color:var(--emerald2);font-weight:700;text-decoration:none}
-.preview-link:hover{text-decoration:underline}
 
 /* ---------- App shell ---------- */
 #appView{display:none;min-height:100vh}
@@ -99,9 +97,6 @@ button{cursor:pointer}
 .icon-btn{border:1.5px solid var(--gold);background:rgba(22,4,8,.72);color:#ffe9a8;border-radius:999px;
   padding:.55rem 1.05rem;font-weight:800;font-size:.9rem}
 .icon-btn:hover{background:rgba(92,18,32,.85)}
-#previewBanner{display:none;background:linear-gradient(135deg,#7a1a2c,#5c1220);color:#ffe9a8;
-  border:1.5px solid var(--gold);border-radius:14px;padding:.85rem 1.1rem;font-weight:800;margin-bottom:1.1rem;text-align:center}
-#previewBanner.show{display:block}
 .view{display:none}.view.active{display:block;animation:fade .25s ease}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes flashNew{0%{box-shadow:0 0 0 0 rgba(232,163,23,.85)}100%{box-shadow:0 0 0 22px rgba(232,163,23,0)}}
@@ -303,7 +298,6 @@ tr:hover td{background:rgba(253,240,208,.5)}
       </form>
       <p class="protected">🔒 <b>Protected area.</b> This panel is for authorised restaurant staff only.<br>
       Your password is verified on the server — it is never stored in this page.</p>
-      <a class="preview-link" href="?preview=1">View design preview with sample data →</a>
     </div>
   </div>
 </section>
@@ -331,8 +325,6 @@ tr:hover td{background:rgba(253,240,208,.5)}
       <button class="icon-btn" id="refreshBtn">↻ Refresh</button>
       <button class="icon-btn" id="logoutBtn">Logout</button>
     </div>
-
-    <div id="previewBanner">👀 PREVIEW MODE — Sample data only. No real orders, nothing is saved or sent.</div>
 
     <!-- Dashboard -->
     <section class="view active" id="view-dashboard">
@@ -436,10 +428,8 @@ tr:hover td{background:rgba(253,240,208,.5)}
 "use strict";
 /* Streets Of Punjab — Admin Panel
    Real mode: login + data from the Cloudflare Worker admin API.
-   Preview mode (?preview=1): sample data only, clearly labelled, local actions.
    No password or secret is stored in this file. */
 const API_BASE = "https://sop-order-relay.sudhanshubeherah14.workers.dev";
-const PREVIEW = new URLSearchParams(location.search).get("preview") === "1";
 const $ = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => [...r.querySelectorAll(s)];
 const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -450,44 +440,6 @@ let orders = [], menu = [], settings = {};
 let soundOn = localStorage.getItem("sopAdminSound") !== "off";
 let knownOrderIds = new Set(), pollTimer = null, selectedPrep = {};
 
-/* ---------------- Sample data (preview only) ---------------- */
-const now = Date.now(), min = 60000;
-const SAMPLE_ORDERS = [
-  {order_id:"SOP-1042", status:"pending", type:"Delivery", created_at:new Date(now-4*min).toISOString(),
-   items:[{name:"Paneer Tikka",qty:1,price:290},{name:"Butter Naan",qty:4,price:70},{name:"Dal Makhani",qty:1,price:230}],
-   grand_total:873, payment_status:"paid", payment_method:"UPI (Razorpay)",
-   customer_name:"Sample Customer A", customer_mobile:"98XXXXXXXX", house_flat_landmark:"Sample address, Sindhi Colony",
-   maps_pin:"https://www.google.com/maps?q=17.44051,78.47987", note:"Less spicy, extra chutney", delivery_charge:49, tax:40},
-  {order_id:"SOP-1041", status:"preparing", type:"Pickup", created_at:new Date(now-18*min).toISOString(), prep_minutes:20,
-   items:[{name:"Chole Bhature",qty:2,price:150},{name:"Patiala Style Lassi (500ml)",qty:2,price:140}],
-   grand_total:609, payment_status:"paid", payment_method:"UPI (Razorpay)",
-   customer_name:"Sample Customer B", customer_mobile:"97XXXXXXXX", house_flat_landmark:"", note:"", tax:29},
-  {order_id:"SOP-1040", status:"ready", type:"Delivery", created_at:new Date(now-32*min).toISOString(), prep_minutes:15,
-   items:[{name:"Tandoori Soya Chaap",qty:1,price:220},{name:"Aloo Paratha (Curd & Carrot Pickle Included)",qty:2,price:100}],
-   grand_total:511, payment_status:"paid", payment_method:"UPI (Razorpay)",
-   customer_name:"Sample Customer C", customer_mobile:"96XXXXXXXX", house_flat_landmark:"Sample address, Tarnaka",
-   maps_pin:"https://www.google.com/maps?q=17.427,78.535", note:"Ring the bell twice", delivery_charge:65, tax:21},
-  {order_id:"SOP-1039", status:"delivered", type:"Delivery", created_at:new Date(now-95*min).toISOString(), prep_minutes:20,
-   items:[{name:"Paneer Butter Masala",qty:1,price:280},{name:"Garlic Butter Naan",qty:2,price:90}],
-   grand_total:532, payment_status:"paid", payment_method:"UPI (Razorpay)",
-   customer_name:"Sample Customer D", customer_mobile:"95XXXXXXXX", house_flat_landmark:"Sample address, PG Road", note:"", delivery_charge:49, tax:23},
-  {order_id:"SOP-1038", status:"delivered", type:"Pickup", created_at:new Date(now-150*min).toISOString(), prep_minutes:15,
-   items:[{name:"Amritsari Kulcha",qty:1,price:200},{name:"Punjabi Style Lassi (250ml)",qty:1,price:70}],
-   grand_total:284, payment_status:"paid", payment_method:"UPI (Razorpay)",
-   customer_name:"Sample Customer E", customer_mobile:"94XXXXXXXX", house_flat_landmark:"", note:"", tax:14}
-];
-const SAMPLE_MENU = [
-  ["Sweet Corn Soup","Soup",130],["Manchow Soup","Soup",135],["Crispy Corn","Starters",220],
-  ["Chilli Paneer (Dry / Gravy)","Starters",270],["Tandoori Soya Chaap","Desi Tandoori Starters",220],
-  ["Paneer Tikka","Desi Tandoori Starters",290],["Dal Makhani","Main Course",230],
-  ["Paneer Butter Masala","Main Course",280],["Aloo Paratha (Curd & Carrot Pickle Included)","Breads & Parathas",100],
-  ["Chole Bhature","Breads & Parathas",150],["Butter Naan","Breads & Parathas",70],
-  ["Cheese Garlic Naan","Breads & Parathas",150],["Hakka Noodles","Rice & Noodles",240],
-  ["Paneer Fried Rice","Rice & Noodles",280],["Punjabi Style Lassi (250ml)","Beverages",70],
-  ["Patiala Style Lassi (500ml)","Beverages",140],["Fruit Cream","Desserts",90],["Masala Papad","Extras",50]
-].map(([name,cat,price],i)=>({id:"m"+(i+1),name,cat,price,available:i!==13}));
-const SAMPLE_SETTINGS = {store_open:true, ordering_paused:true, prepaid_only:true, default_prep_minutes:20,
-  kot_auto_print:false, printer_width:80, razorpay_status:"coming_soon"};
 
 /* ---------------- Helpers ---------------- */
 function toast(msg, isErr){
@@ -579,20 +531,17 @@ function showLogin(msg){
 }
 function logout(msg){
   token = ""; sessionStorage.removeItem("sopAdminToken");
-  if(!PREVIEW) showLogin(msg);
+  showLogin(msg);
 }
 async function enterApp(){
   $("#loginView").style.display = "none";
   $("#appView").classList.add("on");
-  $("#previewBanner").classList.toggle("show", PREVIEW);
-  $("#logoutBtn").textContent = PREVIEW ? "Exit Preview" : "Logout";
-  $("#ordersSub").textContent = PREVIEW
-    ? "Preview — sample orders. Actions work locally only."
-    : "Auto-refreshes every 10 seconds. New orders ring a sound alert.";
+  $("#logoutBtn").textContent = "Logout";
+  $("#ordersSub").textContent = "Auto-refreshes every 10 seconds. New orders ring a sound alert.";
   updateSoundBtn();
   await loadAll();
   clearInterval(pollTimer);
-  if(!PREVIEW) pollTimer = setInterval(()=>loadOrders(true), 10000);
+  pollTimer = setInterval(()=>loadOrders(true), 10000);
 }
 $("#togglePassword").addEventListener("click", ()=>{
   const p = $("#password");
@@ -615,7 +564,7 @@ $("#loginForm").addEventListener("submit", async e=>{
     toast("Welcome back! Dashboard is live.");
   }catch(ex){
     err.textContent = ex.message === "Failed to fetch"
-      ? "Admin backend is not reachable yet. Please try again after setup, or view the design preview below."
+      ? "Admin backend is not reachable. Please check your internet and try again."
       : ex.message;
     err.classList.add("show");
   }finally{
@@ -623,24 +572,15 @@ $("#loginForm").addEventListener("submit", async e=>{
   }
 });
 $("#logoutBtn").addEventListener("click", ()=>{
-  if(PREVIEW){ location.href = location.pathname; return; }
   logout(); toast("Logged out.");
 });
 
 /* ---------------- Data ---------------- */
 async function loadAll(){
-  if(PREVIEW){
-    orders = SAMPLE_ORDERS.map(normOrder);
-    menu = JSON.parse(JSON.stringify(SAMPLE_MENU));
-    settings = {...SAMPLE_SETTINGS};
-    knownOrderIds = new Set(orders.map(o=>o.order_id));
-    renderAll(); return;
-  }
   await Promise.allSettled([loadOrders(false), loadMenu(), loadSettings()]);
   renderAll();
 }
 async function loadOrders(isPoll){
-  if(PREVIEW) return;
   try{
     const j = await api("/admin/orders");
     const fresh = (j.orders || []).map(normOrder);
@@ -656,14 +596,12 @@ async function loadOrders(isPoll){
   }catch(ex){ if(isPoll) console.warn(ex); else toast(ex.message, true); }
 }
 async function loadMenu(){
-  if(PREVIEW) return;
   try{ const j = await api("/admin/menu"); menu = j.menu || j.items || []; }
   catch(ex){ toast("Menu could not load: " + ex.message, true); }
 }
 async function loadSettings(){
-  if(PREVIEW) return;
   try{ const j = await api("/admin/settings"); settings = j.settings || j; }
-  catch(ex){ settings = {...SAMPLE_SETTINGS}; }
+  catch(ex){ toast("Settings could not load: " + ex.message, true); }
 }
 function renderAll(){ renderKpis(); renderOrders(); renderMenu(); renderReports(); renderSettings(); }
 
@@ -787,15 +725,12 @@ async function orderAction(id, act, btn){
   const prep = selectedPrep[id] || settings.default_prep_minutes || 20;
   if(btn) btn.disabled = true;
   try{
-    if(!PREVIEW){
       await api("/admin/orders/" + encodeURIComponent(id) + "/status",
         {method:"POST", body:{status:act, prep_minutes:prep}});
-    }
     o.status = act;
     if(act === "accepted") o.prep_minutes = prep;
     renderOrders(); renderKpis(); renderReports();
-    toast(PREVIEW ? "Preview: order " + id + " → " + act.replace(/_/g," ")
-                  : "Order " + id + " updated: " + act.replace(/_/g," "));
+    toast("Order " + id + " updated: " + act.replace(/_/g," "));
     if(act === "accepted" && settings.kot_auto_print) printKot(o);
     if($("#drawerWrap").classList.contains("open")) openDrawer(id);
   }catch(ex){ toast(ex.message, true); if(btn) btn.disabled = false; }
@@ -890,7 +825,6 @@ function renderMenu(){
 $("#menuSearch").addEventListener("input", renderMenu);
 $("#menuCat").addEventListener("change", renderMenu);
 $("#saveMenuBtn").addEventListener("click", async e=>{
-  if(PREVIEW){ toast("Preview: menu changes are local only, nothing saved."); return; }
   e.target.disabled = true;
   try{
     await api("/admin/menu", {method:"PUT", body:{menu}});
@@ -973,7 +907,6 @@ function updateStorePill(){
 $("#saveSettingsBtn").addEventListener("click", async e=>{
   settings = {...settings, ...collectSettings()};
   updateStorePill();
-  if(PREVIEW){ toast("Preview: settings are local only, nothing saved."); return; }
   e.target.disabled = true;
   try{
     await api("/admin/settings", {method:"PUT", body:{settings}});
@@ -1009,14 +942,11 @@ $("#soundBtn").addEventListener("click", ()=>{
   toast("New-order sound " + (soundOn ? "ON" : "OFF") + ".");
 });
 $("#refreshBtn").addEventListener("click", async ()=>{
-  if(PREVIEW){ renderAll(); toast("Preview refreshed (sample data)."); return; }
   await loadAll(); toast("Dashboard refreshed.");
 });
 
 /* ---------------- Init ---------------- */
-if(PREVIEW){
-  enterApp();
-} else if(token && !tokenExpired(token)){
+if(token && !tokenExpired(token)){
   enterApp();
 } else {
   if(token) sessionStorage.removeItem("sopAdminToken");
