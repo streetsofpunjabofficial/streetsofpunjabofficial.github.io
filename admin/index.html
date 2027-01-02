@@ -327,6 +327,11 @@ tr:hover td{background:rgba(253,240,208,.5)}
       <button class="icon-btn" id="logoutBtn">Logout</button>
     </div>
 
+    <div id="soundBanner" class="hidden" style="background:linear-gradient(135deg,#7a1a2c,#5c1220);color:#ffe9a8;border-radius:14px;padding:.9rem 1.1rem;margin-bottom:1rem;display:flex;gap:1rem;align-items:center;flex-wrap:wrap">
+      <b style="flex:1;min-width:220px">🔔 Order sound is OFF. Tap once to enable the new-order ring — then it rings in the background like Swiggy.</b>
+      <button class="btn btn-gold" id="enableSoundBtn">Enable Order Sound</button>
+    </div>
+
     <!-- Dashboard -->
     <section class="view active" id="view-dashboard">
       <div class="panel">
@@ -462,19 +467,82 @@ function toast(msg, isErr){
   t.className = "show" + (isErr ? " err" : "");
   clearTimeout(t._h); t._h = setTimeout(()=>{ t.className = ""; }, 3400);
 }
-function beep(){
-  if(!soundOn) return;
+/* ---- New-order alarm (Swiggy-style): rings repeatedly until accepted/rejected ---- */
+let audioCtx = null, alarmTimer = null, titleTimer = null;
+const BASE_TITLE = document.title;
+function unlockAudio(){
   try{
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    [880, 1174, 880].forEach((f,i)=>{
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.connect(g); g.connect(ctx.destination);
-      o.frequency.value = f; g.gain.value = .09;
-      o.start(ctx.currentTime + i*.22); o.stop(ctx.currentTime + i*.22 + .18);
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+  }catch(e){}
+  updateSoundBanner();
+  return audioCtx && audioCtx.state === "running";
+}
+function audioReady(){ return !!(audioCtx && audioCtx.state === "running"); }
+function updateSoundBanner(){
+  const b = $("#soundBanner"); if(!b) return;
+  b.classList.toggle("hidden", !soundOn || audioReady());
+}
+function ringOnce(){
+  if(!soundOn || !audioReady()) return;
+  const t = audioCtx.currentTime;
+  // Tring-tring bell: two bright strikes, repeated once
+  [0, .45].forEach(off=>{
+    [1568, 2093].forEach(f=>{
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      o.connect(g); g.connect(audioCtx.destination);
+      g.gain.setValueAtTime(.0001, t+off);
+      g.gain.exponentialRampToValueAtTime(.22, t+off+.02);
+      g.gain.exponentialRampToValueAtTime(.0001, t+off+.4);
+      o.start(t+off); o.stop(t+off+.45);
     });
-    if(navigator.vibrate) navigator.vibrate([180,80,180]);
+  });
+  if(navigator.vibrate) navigator.vibrate([200,100,200]);
+}
+function beep(){ unlockAudio(); ringOnce(); }
+function pendingCount(){ return orders.filter(o=>o.status==="pending").length; }
+function updateAlarm(){
+  const n = pendingCount();
+  if(n > 0 && soundOn){
+    if(!alarmTimer){ ringOnce(); alarmTimer = setInterval(ringOnce, 4000); }
+    if(!titleTimer){
+      let flip = false;
+      titleTimer = setInterval(()=>{ flip = !flip;
+        document.title = flip ? "🔴 ("+pendingCount()+") NEW ORDER!" : BASE_TITLE; }, 1000);
+    }
+  } else {
+    if(alarmTimer){ clearInterval(alarmTimer); alarmTimer = null; }
+    if(titleTimer){ clearInterval(titleTimer); titleTimer = null; document.title = BASE_TITLE; }
+  }
+  updateSoundBanner();
+}
+function notifyNewOrder(o){
+  try{
+    if("Notification" in window && Notification.permission === "granted"){
+      const nt = new Notification("🔴 New Order — Streets Of Punjab", {
+        body: o.order_id + " · " + inr(o.grand_total) + " · Tap to accept", tag: o.order_id });
+      nt.onclick = ()=>{ window.focus(); nt.close(); };
+    }
   }catch(e){}
 }
+/* Polling via a Web Worker timer so background tabs are not throttled */
+let pollWorker = null;
+function startPolling(){
+  stopPolling();
+  try{
+    const src = "setInterval(()=>postMessage('tick'),8000);";
+    pollWorker = new Worker(URL.createObjectURL(new Blob([src],{type:"text/javascript"})));
+    pollWorker.onmessage = ()=>loadOrders(true);
+  }catch(e){
+    pollTimer = setInterval(()=>loadOrders(true), 8000);
+  }
+}
+function stopPolling(){
+  if(pollWorker){ pollWorker.terminate(); pollWorker = null; }
+  clearInterval(pollTimer); pollTimer = null;
+}
+document.addEventListener("pointerdown", ()=>{ if(soundOn) unlockAudio(); }, {passive:true});
 function fmtTime(iso){
   const d = new Date(iso); if(isNaN(d)) return "";
   return d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});
@@ -542,7 +610,7 @@ function showLogin(msg){
   $("#appView").classList.remove("on");
   $("#loginView").style.display = "grid";
   if(msg){ const e = $("#loginError"); e.textContent = msg; e.classList.add("show"); }
-  clearInterval(pollTimer);
+  stopPolling(); orders = []; updateAlarm();
 }
 function logout(msg){
   token = ""; sessionStorage.removeItem("sopAdminToken");
@@ -555,8 +623,8 @@ async function enterApp(){
   $("#ordersSub").textContent = "Auto-refreshes every 10 seconds. New orders ring a sound alert.";
   updateSoundBtn();
   await loadAll();
-  clearInterval(pollTimer);
-  pollTimer = setInterval(()=>loadOrders(true), 10000);
+  startPolling();
+  updateAlarm();
 }
 $("#togglePassword").addEventListener("click", ()=>{
   const p = $("#password");
@@ -565,6 +633,8 @@ $("#togglePassword").addEventListener("click", ()=>{
 });
 $("#loginForm").addEventListener("submit", async e=>{
   e.preventDefault();
+  unlockAudio();
+  try{ if("Notification" in window && Notification.permission === "default") Notification.requestPermission(); }catch(err){}
   const btn = $("#loginBtn"), err = $("#loginError");
   err.classList.remove("show");
   btn.disabled = true; btn.textContent = "Signing in…";
@@ -603,8 +673,9 @@ async function loadOrders(isPoll){
     orders = fresh;
     knownOrderIds = new Set(fresh.map(o=>o.order_id));
     renderOrders(); renderKpis(); renderReports();
+    updateAlarm();
     if(isPoll && newOnes.length){
-      beep();
+      notifyNewOrder(newOnes[0]);
       toast("🔔 New order " + newOnes[0].order_id + " — " + inr(newOnes[0].grand_total));
       newOnes.forEach(o=>$$('[data-oid="'+CSS.escape(o.order_id)+'"]').forEach(el=>el.classList.add("flash")));
     }
@@ -772,7 +843,7 @@ async function orderAction(id, act, btn){
         {method:"POST", body:{status:act, prep_minutes:prep}});
     o.status = act;
     if(act === "accepted") o.prep_minutes = prep;
-    renderOrders(); renderKpis(); renderReports();
+    renderOrders(); renderKpis(); renderReports(); updateAlarm();
     toast("Order " + id + " updated: " + act.replace(/_/g," "));
     if(act === "accepted" && settings.kot_auto_print) printKot(o);
     if($("#drawerWrap").classList.contains("open")) openDrawer(id);
@@ -982,8 +1053,15 @@ $("#soundBtn").addEventListener("click", ()=>{
   soundOn = !soundOn;
   localStorage.setItem("sopAdminSound", soundOn ? "on" : "off");
   updateSoundBtn();
-  if(soundOn) beep();
+  if(soundOn){ unlockAudio(); ringOnce(); }
+  updateAlarm();
   toast("New-order sound " + (soundOn ? "ON" : "OFF") + ".");
+});
+$("#enableSoundBtn").addEventListener("click", ()=>{
+  soundOn = true; localStorage.setItem("sopAdminSound","on"); updateSoundBtn();
+  unlockAudio(); ringOnce(); updateAlarm();
+  try{ if("Notification" in window && Notification.permission === "default") Notification.requestPermission(); }catch(err){}
+  toast("🔔 Order sound ON. New orders will ring in the background.");
 });
 $("#refreshBtn").addEventListener("click", async ()=>{
   await loadAll(); toast("Dashboard refreshed.");
