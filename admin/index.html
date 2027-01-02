@@ -486,25 +486,29 @@ function updateSoundBanner(){
 function ringOnce(){
   if(!soundOn || !audioReady()) return;
   const t = audioCtx.currentTime;
-  // Loud Swiggy-style bell: compressor + rich harmonics, rapid tring-tring strikes
+  // Classic telephone bell: KRRING-KRRING — rapid hammer strikes on a metal bell
   const comp = audioCtx.createDynamicsCompressor();
   comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 12;
   comp.attack.value = .002; comp.release.value = .18;
   const master = audioCtx.createGain(); master.gain.value = 1.0;
   comp.connect(master); master.connect(audioCtx.destination);
-  for(let strike=0; strike<7; strike++){
-    const off = strike * .32;
-    [[1319,.55],[1976,.38],[2637,.26],[3520,.14]].forEach(([f,g0])=>{
+  [0, 1.35].forEach(burst=>{
+    const start = t + burst, dur = 1.05;
+    [1850, 2470].forEach((f,i)=>{
       const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-      o.type = "triangle"; o.frequency.value = f;
+      o.type = "sine"; o.frequency.value = f;
+      // Hammer: 22 strikes/second amplitude modulation = the KRRING buzz
+      const lfo = audioCtx.createOscillator(), lfoGain = audioCtx.createGain();
+      lfo.type = "square"; lfo.frequency.value = 22;
+      lfoGain.gain.value = i ? .16 : .30;
+      lfo.connect(lfoGain); lfoGain.connect(g.gain);
+      g.gain.value = i ? .18 : .34;
       o.connect(g); g.connect(comp);
-      g.gain.setValueAtTime(.0001, t+off);
-      g.gain.exponentialRampToValueAtTime(g0, t+off+.015);
-      g.gain.exponentialRampToValueAtTime(.0001, t+off+.3);
-      o.start(t+off); o.stop(t+off+.34);
+      o.start(start); o.stop(start+dur);
+      lfo.start(start); lfo.stop(start+dur);
     });
-  }
-  if(navigator.vibrate) navigator.vibrate([250,100,250,100,250]);
+  });
+  if(navigator.vibrate) navigator.vibrate([300,120,300]);
 }
 function beep(){ unlockAudio(); ringOnce(); }
 function pendingCount(){ return orders.filter(o=>o.status==="pending").length; }
